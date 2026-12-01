@@ -1,0 +1,18 @@
+<po-container p-title="Participantes">
+  <div class="participants-meta">
+    <po-tag [p-value]="votedLabel" [p-type]="infoType"></po-tag>
+    <span class="muted">{{ onlineLabel }}</span>
+  </div>
+
+  <div class="participants-grid">
+    @for (participant of room.participants; track participant.id) {
+      <app-participant-card
+        [participant]="participant"
+        [you]="participant.id === youId"
+        [revealed]="room.revealed"
+        [attr.data-participant]="participant.id"
+        (react)="react.emit($event)"
+      />
+    }
+  </div>
+</po-container>

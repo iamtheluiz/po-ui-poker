@@ -1,0 +1,17 @@
+:host {
+  display: block;
+}
+
+.appearance-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 0.75rem 1rem 1rem;
+  min-width: 280px;
+}
+
+.appearance-title {
+  color: var(--color-neutral-dark-90);
+  font-size: 0.95rem;
+  font-weight: 700;
+}

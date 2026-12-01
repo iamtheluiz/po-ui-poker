@@ -1,0 +1,56 @@
+:root {
+  --poker-brand: var(--color-brand-01-base);
+  --poker-brand-dark: var(--color-brand-01-dark);
+  --poker-brand-light: var(--color-brand-01-lighter);
+  --poker-muted: var(--color-neutral-mid-60);
+  --poker-radius: var(--border-radius-md);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--color-neutral-light-05);
+  color: var(--color-neutral-dark-80);
+  font-family: var(--font-family-theme);
+}
+
+app-root {
+  display: block;
+  min-height: 100vh;
+}
+
+/* Sem hambúrguer no header: o PO UI ainda renderiza o side menu interno, que ficaria acessível por Tab. */
+app-header .po-header-overlay,
+app-header .po-header-side-menu {
+  display: none;
+}
+
+.muted {
+  color: var(--poker-muted);
+  font-size: 0.85rem;
+}
+
+/* AAA exige alvos de toque maiores também nos controles customizados. */
+html[data-a11y='AAA'] .emoji {
+  width: 44px;
+  height: 44px;
+}
+
+html[data-a11y='AAA'] .emoji-popover .emoji {
+  height: 44px;
+}
+
+html[data-a11y='AAA'] .emoji-trigger,
+html[data-a11y='AAA'] .emoji-close,
+html[data-a11y='AAA'] .icon-btn {
+  width: 2.75rem;
+  height: 2.75rem;
+}

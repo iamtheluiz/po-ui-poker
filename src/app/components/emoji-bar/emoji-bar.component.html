@@ -1,0 +1,12 @@
+<div class="emoji-bar" [class.grid]="grid">
+  @for (emoji of emojis; track emoji) {
+    <button
+      type="button"
+      class="emoji"
+      [attr.aria-label]="'Reagir com ' + emoji"
+      (click)="pick.emit(emoji)"
+    >
+      {{ emoji }}
+    </button>
+  }
+</div>

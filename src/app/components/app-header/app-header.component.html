@@ -1,0 +1,31 @@
+<po-header
+  [p-brand]="brand"
+  [p-actions-tools]="actionsTools"
+  [p-hide-button-menu]="true"
+/>
+
+<ng-template #appearance>
+  <div class="appearance-panel">
+    <div class="appearance-title">Aparência</div>
+
+    <po-radio-group
+      name="headerTheme"
+      [ngModel]="themeType"
+      (p-change)="onTypeChange($event)"
+      p-label="Tema"
+      [p-options]="themeOptions"
+    ></po-radio-group>
+
+    <po-radio-group
+      name="headerA11y"
+      [ngModel]="a11y"
+      (p-change)="onA11yChange($event)"
+      p-label="Acessibilidade"
+      [p-options]="a11yOptions"
+    ></po-radio-group>
+
+    <p class="muted">
+      AAA usa contraste, foco e áreas de toque maiores. AA é mais compacto.
+    </p>
+  </div>
+</ng-template>

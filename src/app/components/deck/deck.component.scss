@@ -1,0 +1,123 @@
+:host {
+  display: block;
+}
+
+.deck {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: center;
+}
+
+.poker-card {
+  --padding-body: 0;
+  --poker-card-active-background: var(--color-brand-01-lighter);
+  position: relative;
+  display: block;
+  flex: 0 0 66px;
+  width: 66px;
+  height: 94px;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.poker-card ::ng-deep .po-widget {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.poker-card ::ng-deep .po-widget-container__content,
+.poker-card ::ng-deep po-container,
+.poker-card ::ng-deep .po-container,
+.poker-card ::ng-deep .po-container-content,
+.poker-card ::ng-deep .po-widget-body {
+  height: 100%;
+  min-height: 0;
+}
+
+.poker-card ::ng-deep .po-container-content {
+  overflow: hidden;
+}
+
+.poker-card ::ng-deep .po-widget-body {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.poker-card-value {
+  max-width: 100%;
+  padding: 0 0.25rem;
+  font-size: 1.35rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.poker-card-shortcut {
+  position: absolute;
+  right: 0.45rem;
+  bottom: 0.35rem;
+  font-size: 0.6rem;
+  font-weight: 700;
+}
+
+.poker-card:hover:not(.disabled) {
+  transform: translateY(-4px);
+}
+
+.poker-card:hover:not(.disabled) ::ng-deep .po-widget.po-clickable {
+  background-color: var(--color-brand-01-lightest);
+}
+
+.poker-card:active:not(.disabled) ::ng-deep .po-widget.po-clickable {
+  background-color: var(--poker-card-active-background);
+}
+
+.poker-card.selected ::ng-deep .po-widget {
+  background-color: var(--poker-card-active-background) !important;
+}
+
+.poker-card.selected {
+  transform: translateY(-8px);
+}
+
+.poker-card.disabled {
+  cursor: default;
+}
+
+.poker-card.disabled ::ng-deep .po-widget {
+  opacity: 0.55;
+}
+
+.poker-card.disabled ::ng-deep .po-widget,
+.poker-card.disabled ::ng-deep .po-widget * {
+  cursor: default;
+}
+
+.poker-card.selected.disabled ::ng-deep .po-widget {
+  opacity: 1;
+}
+
+.poker-card ::ng-deep .po-widget:focus-visible {
+  outline: 2px solid var(--color-brand-01-base);
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  .deck {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    padding: 0.5rem 0.25rem 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+  }
+
+  .poker-card {
+    flex: 0 0 58px;
+    width: 58px;
+    height: 84px;
+    scroll-snap-align: start;
+  }
+}

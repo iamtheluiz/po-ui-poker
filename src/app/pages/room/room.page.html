@@ -1,0 +1,82 @@
+@if (roomForMe(); as room) {
+  <po-page-default
+    [p-title]="pageTitle()"
+    [p-subtitle]="subtitle()"
+    [p-actions]="pageActions()"
+  >
+    @if (status() === 'offline') {
+      <po-container [p-no-border]="true" class="offline-box">
+        <po-tag p-value="Reconectando…" [p-type]="warningType"></po-tag>
+        <span class="muted">As ações ficam indisponíveis até a conexão voltar.</span>
+      </po-container>
+    }
+
+    <div class="room-layout">
+      <div class="room-main">
+        <app-participants
+          [room]="room"
+          [youId]="youId()"
+          (react)="onReact($event)"
+        />
+
+        @if (room.revealed) {
+          <app-results [room]="room" />
+        }
+
+        <po-container p-title="Sua carta">
+          <app-deck
+            [room]="room"
+            [youId]="youId()"
+            [disabled]="room.revealed || status() === 'offline'"
+            (vote)="onVote($event)"
+          />
+
+          <po-divider></po-divider>
+
+          <div class="reaction-row">
+            <span class="muted">Mandar para a mesa:</span>
+            <app-emoji-bar (pick)="onReact({ emoji: $event })"></app-emoji-bar>
+          </div>
+        </po-container>
+      </div>
+
+      <app-backlog [room]="room" [isHost]="isHost()" />
+    </div>
+
+    <app-reactions-overlay [reactions]="reactions()" />
+  </po-page-default>
+} @else {
+  <po-page-default
+    p-title="Entrar no PO Poker"
+    [p-subtitle]="'Sala ' + code()"
+  >
+    <div class="gate">
+      <po-container>
+        @if (status() === 'joining') {
+          <p class="muted">Entrando na sala…</p>
+        } @else {
+          <po-input
+            name="gateName"
+            [(ngModel)]="gateName"
+            p-label="Seu nome"
+            p-placeholder="Como quer ser chamado?"
+            [p-maxlength]="40"
+            [p-required]="true"
+            [p-auto-focus]="true"
+            (p-keydown)="onGateKeydown($event)"
+          ></po-input>
+          <div class="gate-actions">
+            <po-button
+              p-label="Entrar"
+              p-kind="primary"
+              [p-disabled]="!gateName.trim()"
+              (p-click)="enter()"
+            ></po-button>
+          </div>
+        }
+      </po-container>
+
+      <po-link p-label="Voltar ao início" (p-action)="goHome()"></po-link>
+    </div>
+  </po-page-default>
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="12" fill="#576bb9" />
+  <rect x="14" y="10" width="26" height="38" rx="5" fill="#fff" transform="rotate(-10 27 29)" />
+  <rect x="25" y="16" width="26" height="38" rx="5" fill="#eef1fa" stroke="#fff" stroke-width="2" transform="rotate(8 38 35)" />
+  <text x="38" y="43" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#434c8c" text-anchor="middle" transform="rotate(8 38 35)">P</text>
+</svg>

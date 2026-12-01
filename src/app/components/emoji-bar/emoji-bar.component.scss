@@ -1,0 +1,47 @@
+:host {
+  display: block;
+}
+
+.emoji-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+
+.emoji-bar.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.15rem;
+}
+
+.emoji {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.1s;
+}
+
+.emoji-bar.grid .emoji {
+  width: 100%;
+  height: 34px;
+}
+
+.emoji:hover {
+  background: var(--color-neutral-light-10);
+  transform: scale(1.15);
+}
+
+.emoji:focus-visible {
+  outline: 2px solid var(--color-brand-01-base);
+  outline-offset: 1px;
+}

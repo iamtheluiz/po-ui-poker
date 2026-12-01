@@ -1,0 +1,53 @@
+<po-container [p-no-padding]="true">
+  <div class="participant">
+    <div class="avatar" aria-hidden="true">{{ initials }}</div>
+    <div class="participant-name">
+      {{ participant.name }}
+      @if (you) {
+        <span class="you">(você)</span>
+      }
+    </div>
+
+    @if (participant.isHost) {
+      <po-tag p-value="host" [p-type]="infoType"></po-tag>
+    }
+    <po-tag [p-value]="statusLabel" [p-type]="statusType"></po-tag>
+
+    <button
+      #emojiTrigger
+      type="button"
+      class="emoji-trigger"
+      [attr.aria-label]="'Jogar emoji em ' + participant.name"
+      aria-haspopup="true"
+      title="Jogar emoji"
+    >
+      🙂
+    </button>
+
+    <po-popover
+      #emojiPopover
+      [p-target]="emojiTrigger"
+      [p-width]="196"
+      [p-append-in-body]="true"
+      p-position="bottom-left"
+      (p-open)="popoverOpen = true"
+      (p-close)="popoverOpen = false"
+    >
+      <div class="emoji-popover" (click)="$event.stopPropagation()">
+        <div class="emoji-popover-head">
+          <span class="emoji-popover-title">Jogar em {{ participant.name }}</span>
+          <button
+            type="button"
+            class="emoji-close"
+            aria-label="Fechar lista de emojis"
+            title="Fechar"
+            (click)="emojiPopover.close()"
+          >
+            ×
+          </button>
+        </div>
+        <app-emoji-bar [grid]="true" (pick)="pick($event)"></app-emoji-bar>
+      </div>
+    </po-popover>
+  </div>
+</po-container>

@@ -1,0 +1,67 @@
+<po-container p-title="Histórias">
+  @if (isHost) {
+    <div class="backlog-form">
+      <po-input
+        name="issue"
+        [(ngModel)]="title"
+        [p-maxlength]="200"
+        p-label="Nova história"
+        p-placeholder="Nova história"
+        (p-keydown)="onIssueKeydown($event)"
+      ></po-input>
+      <po-button
+        p-label="Adicionar"
+        [p-disabled]="!title.trim()"
+        (p-click)="submit()"
+      ></po-button>
+    </div>
+
+    <po-divider></po-divider>
+  }
+
+  @if (room.issues.length) {
+    <ul class="issues">
+      @for (issue of room.issues; track issue.id) {
+        <li [class.current]="issue.id === room.currentIssueId">
+          @if (isHost) {
+            <button
+              type="button"
+              class="issue-title"
+              [attr.aria-current]="issue.id === room.currentIssueId ? 'true' : null"
+              title="Selecionar esta história"
+              (click)="select(issue.id)"
+            >
+              {{ issue.title }}
+            </button>
+          } @else {
+            <span class="issue-title">{{ issue.title }}</span>
+          }
+
+          @if (issue.estimate) {
+            <po-tag [p-value]="issue.estimate" [p-type]="infoType"></po-tag>
+          }
+
+          @if (isHost) {
+            <button
+              type="button"
+              class="icon-btn"
+              [attr.aria-label]="'Remover ' + issue.title"
+              title="Remover"
+              (click)="remove(issue.id)"
+            >
+              ×
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="muted">
+      {{
+        isHost
+          ? 'Adicione a primeira história para estimar.'
+          : 'O host ainda não adicionou histórias.'
+      }}
+    </p>
+  }
+</po-container>

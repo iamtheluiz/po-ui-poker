@@ -1,0 +1,9 @@
+@for (reaction of reactions; track reaction.id) {
+  <span
+    class="reaction"
+    [attr.style]="styleFor(reaction)"
+    [title]="reaction.fromName"
+  >
+    {{ reaction.emoji }}
+  </span>
+}

@@ -1,0 +1,206 @@
+<section class="hero">
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <po-tag
+        class="hero-badge"
+        p-value="Planning poker com PO UI"
+        [p-type]="infoType"
+      ></po-tag>
+
+      <h1>Menos achismo.<br /><span>Mais precisão.</span></h1>
+
+      <p class="hero-lead">
+        Crie uma sala, convide o time e transforme aquela discussão infinita em uma
+        estimativa combinada — com o visual e os componentes do PO UI.
+      </p>
+
+      <div class="hero-actions">
+        <po-button
+          p-label="Criar sala"
+          p-kind="primary"
+          p-size="large"
+          (p-click)="scrollToCreate()"
+        ></po-button>
+        <po-button
+          class="hero-secondary"
+          p-label="Entrar com código"
+          p-kind="secondary"
+          p-size="large"
+          (p-click)="scrollToJoin()"
+        ></po-button>
+      </div>
+
+      <div class="hero-chips">
+        <po-tag class="hero-chip" p-value="sem login" [p-type]="infoType"></po-tag>
+        <po-tag class="hero-chip" p-value="salas efêmeras" [p-type]="infoType"></po-tag>
+        <po-tag class="hero-chip" p-value="tempo real" [p-type]="infoType"></po-tag>
+      </div>
+
+      @if (room(); as current) {
+        <po-link
+          class="hero-continue"
+          [p-label]="'Continuar na sala ' + current.code"
+          (p-action)="continueToRoom(current.code)"
+        ></po-link>
+      }
+    </div>
+
+    <div class="hero-preview" aria-hidden="true">
+      <div class="preview-window">
+        <div class="preview-bar">
+          <span class="preview-dots"><i></i><i></i><i></i></span>
+          <span class="preview-room">Sala 7F3K9Q</span>
+          <span class="preview-live"><i></i> 3 online</span>
+        </div>
+        <div class="preview-body">
+          <div class="preview-story">
+            <span>RODADA 1</span>
+            <strong>Checkout do carrinho</strong>
+          </div>
+          <div class="preview-people">
+            <div class="preview-person">
+              <span class="mini-avatar a">A</span>
+              <span class="mini-name">Ana</span>
+              <span class="mini-tag">host</span>
+            </div>
+            <div class="preview-person">
+              <span class="mini-avatar b">B</span>
+              <span class="mini-name">Bruno</span>
+            </div>
+            <div class="preview-person">
+              <span class="mini-avatar c">C</span>
+              <span class="mini-name">Carla</span>
+            </div>
+          </div>
+          <div class="preview-deck">
+            <i>0</i><i>1</i><i>2</i><i>3</i><i class="picked">5</i><i>8</i><i>13</i><i>?</i>
+          </div>
+          <div class="preview-result">
+            <span>consenso</span>
+            <strong>8</strong>
+            <small>3 de 3 votaram</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="home-play" class="home-section play-section">
+  <div class="section-heading">
+    <span class="section-eyebrow">Comece agora</span>
+    <h2>Abra a mesa do seu time.</h2>
+    <p>
+      Sem conta e sem instalação: escolha um deck, crie a sala e mande o link.
+    </p>
+  </div>
+
+  <div class="name-field">
+    <po-input
+      #nameInput
+      name="name"
+      [(ngModel)]="name"
+      p-label="Seu nome"
+      p-placeholder="Como quer ser chamado?"
+      [p-maxlength]="40"
+      [p-required]="true"
+    ></po-input>
+  </div>
+
+  @if (room(); as current) {
+    <div class="continue-row">
+      <po-link
+        [p-label]="'Continuar na sala ' + current.code"
+        (p-action)="continueToRoom(current.code)"
+      ></po-link>
+    </div>
+  }
+
+  <div class="home-grid">
+    <po-container p-title="Criar sala">
+      <div class="form-stack">
+        <po-select
+          name="deck"
+          [ngModel]="deckId"
+          (ngModelChange)="deckId = $event"
+          p-label="Deck"
+          [p-options]="deckOptions"
+        ></po-select>
+
+        @if (deckId === 'custom') {
+          <po-input
+            name="customDeck"
+            [(ngModel)]="custom"
+            p-label="Cartas (separadas por vírgula)"
+            p-placeholder="0, 1, 2, 3, 5, 8, ?, ☕"
+            p-help="Mínimo 2, máximo 20 cartas; cada uma com até 8 caracteres."
+          ></po-input>
+        }
+
+        <div class="form-actions">
+          <po-button
+            p-label="Criar sala"
+            p-kind="primary"
+            [p-loading]="busy()"
+            [p-disabled]="busy() || !name.trim() || customInvalid"
+            (p-click)="create()"
+          ></po-button>
+        </div>
+      </div>
+    </po-container>
+
+    <po-container id="home-join" p-title="Entrar">
+      <div class="form-stack">
+        <po-input
+          #codeInput
+          name="code"
+          [(ngModel)]="code"
+          p-label="Código da sala"
+          p-placeholder="ABC123"
+          [p-maxlength]="6"
+          [p-upper-case]="true"
+          (p-change)="normalizeCode()"
+        ></po-input>
+
+        <div class="form-actions">
+          <po-button
+            p-label="Entrar na sala"
+            [p-loading]="busy()"
+            [p-disabled]="busy() || !name.trim() || code.length !== 6"
+            (p-click)="join()"
+          ></po-button>
+        </div>
+      </div>
+    </po-container>
+  </div>
+</section>
+
+<section id="como-jogar" class="home-section how-section">
+  <div class="section-heading">
+    <span class="section-eyebrow">Como jogar</span>
+    <h2>Três passos, zero planilha.</h2>
+    <p>O fluxo é curto para o time voltar ao que importa: entregar.</p>
+  </div>
+
+  <div class="how-grid">
+    @for (step of steps; track step.number) {
+      <po-container>
+        <div class="step">
+          <po-tag [p-value]="step.number" [p-type]="infoType"></po-tag>
+          <h3>{{ step.title }}</h3>
+          <p>{{ step.text }}</p>
+        </div>
+      </po-container>
+    }
+  </div>
+</section>
+
+<footer class="home-footer">
+  <span>PO Poker · feito com PO UI</span>
+  <po-link
+    p-label="Documentação do PO UI (nova aba)"
+    p-url="https://po-ui.io"
+    [p-open-new-tab]="true"
+  ></po-link>
+</footer>

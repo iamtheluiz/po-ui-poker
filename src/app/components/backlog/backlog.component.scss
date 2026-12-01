@@ -1,0 +1,88 @@
+.backlog-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.backlog-form po-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.issues {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.issues li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-neutral-light-10);
+  border-radius: var(--poker-radius);
+  background: var(--color-neutral-light-00);
+}
+
+.issues li.current {
+  border-color: var(--color-brand-01-base);
+  background: var(--color-neutral-light-05);
+}
+
+.issue-title {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-neutral-dark-80);
+  font-size: 0.85rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+button.issue-title {
+  cursor: pointer;
+}
+
+button.issue-title:hover {
+  color: var(--color-brand-01-base);
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--poker-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: var(--color-feedback-negative-lightest);
+  color: var(--color-feedback-negative-dark);
+}
+
+.icon-btn:focus-visible,
+.issue-title:focus-visible {
+  outline: 2px solid var(--color-brand-01-base);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .backlog-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

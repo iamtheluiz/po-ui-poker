@@ -1,0 +1,49 @@
+<po-container [p-title]="'Resultado da rodada ' + room.round">
+  <div class="results-head">
+    @if (stats.consensus) {
+      <po-tag p-value="consenso 🎉" [p-type]="successType"></po-tag>
+    } @else {
+      <span class="muted">{{ stats.count }} voto(s)</span>
+    }
+  </div>
+
+  <div class="metrics">
+    <div class="metric">
+      <po-info p-label="Média" [p-value]="averageLabel"></po-info>
+    </div>
+    <div class="metric">
+      <po-info p-label="Mediana" [p-value]="medianLabel"></po-info>
+    </div>
+    <div class="metric">
+      <po-info p-label="Votos" [p-value]="stats.count.toString()"></po-info>
+    </div>
+    <div class="metric">
+      <po-info p-label="Consenso" [p-value]="stats.consensus ? 'Sim' : 'Não'"></po-info>
+    </div>
+  </div>
+
+  <po-divider></po-divider>
+
+  @if (stats.distribution.length) {
+    <div class="distribution">
+      @for (item of stats.distribution; track item.value) {
+        <div class="distribution-row">
+          <span class="bar-label">{{ item.value }}</span>
+          <po-progress
+            [p-value]="percent(item.count)"
+            [p-show-percentage]="true"
+            p-size="small"
+            [p-aria-label]="'Distribuição de votos para ' + item.value"
+          ></po-progress>
+          <span class="bar-count">{{ item.count }}</span>
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="muted">Nenhum voto nesta rodada.</p>
+  }
+
+  @if (stats.consensus) {
+    <app-confetti />
+  }
+</po-container>

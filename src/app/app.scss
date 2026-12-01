@@ -1,0 +1,9 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.app-content {
+  min-height: calc(100vh - 3.5rem);
+  padding-top: 3.5rem;
+}

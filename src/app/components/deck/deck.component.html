@@ -1,0 +1,18 @@
+<div class="deck" role="group" aria-label="Cartas de votação">
+  @for (value of room.deck; track value; let index = $index) {
+    <po-widget
+      class="poker-card"
+      [class.selected]="youVote === value"
+      [class.disabled]="disabled"
+      [p-disabled]="disabled"
+      [attr.aria-pressed]="youVote === value"
+      [attr.aria-label]="'Carta ' + value"
+      (p-click)="vote.emit(value)"
+    >
+      <span class="poker-card-value">{{ value }}</span>
+      @if (index < 9) {
+        <small class="poker-card-shortcut">{{ index + 1 }}</small>
+      }
+    </po-widget>
+  }
+</div>
