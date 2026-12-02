@@ -13,12 +13,19 @@ import {
   deleteIssue,
   joinRoom,
   nextRound,
+  pauseTimer,
   removeParticipant,
+  resetTimer,
   revealVotes,
+  resumeTimer,
   RuleError,
   selectIssue,
+  setRoomLocked,
+  kickParticipant,
+  startTimer,
   snapshot,
   transferHost,
+  transferHostTo,
   unbindParticipant,
 } from '../server/room.js';
 
@@ -121,6 +128,10 @@ test('reveal saves the most voted card as the estimate', () => {
   castVote(room, voter.id, '5');
   revealVotes(room, host.id);
   assert.equal(room.issues[0].estimate, '5');
+  assert.equal(room.issues[0].result?.estimate, '5');
+  assert.equal(room.issues[0].result?.average, 5);
+  assert.equal(room.issues[0].result?.consensus, true);
+  assert.equal(room.issues[0].result?.votes, 2);
 });
 
 test('rejects cards outside the deck and after reveal', () => {
@@ -158,6 +169,79 @@ test('host moves to the oldest online participant', () => {
   transferHost(room);
   assert.equal(room.hostId, voter.id);
   assert.equal(room.participants.find(p => p.id === voter.id)?.isHost, true);
+});
+
+test('host can lock the room without blocking token rejoin', () => {
+  const { room, host, voter } = setup();
+  setRoomLocked(room, host.id, true);
+  assert.equal(room.locked, true);
+  assert.throws(() => joinRoom({ code: room.code, name: 'Novo' }), RuleError);
+  const rejoin = joinRoom({ code: room.code, name: 'Outro nome', token: voter.token });
+  assert.equal(rejoin.participant.id, voter.id);
+  setRoomLocked(room, host.id, false);
+  assert.equal(room.locked, false);
+});
+
+test('host can transfer explicitly and remove a participant', () => {
+  const { room, host, voter } = setup();
+  transferHostTo(room, host.id, voter.id);
+  assert.equal(room.hostId, voter.id);
+  assert.equal(room.participants.find(p => p.id === voter.id)?.isHost, true);
+  assert.equal(room.participants.find(p => p.id === host.id)?.isHost, false);
+  assert.throws(() => kickParticipant(room, voter.id, voter.id), RuleError);
+  const removed = kickParticipant(room, voter.id, host.id);
+  assert.equal(removed.id, host.id);
+  assert.equal(room.participants.length, 1);
+});
+
+test('timer supports countdown, pause and reset', () => {
+  const { room, host } = setup();
+  addIssue(room, host.id, 'Checkout');
+  startTimer(room, host.id, { mode: 'countdown', durationMs: 60_000 });
+  let timer = snapshot(room, host.id).room.timer;
+  assert.equal(timer?.mode, 'countdown');
+  if (timer?.mode !== 'countdown') return;
+  assert.equal(timer.running, true);
+  assert.ok(timer.remainingMs <= 60_000 && timer.remainingMs > 0);
+
+  pauseTimer(room, host.id);
+  timer = snapshot(room, host.id).room.timer;
+  assert.equal(timer?.mode, 'countdown');
+  if (timer?.mode !== 'countdown') return;
+  assert.equal(timer.running, false);
+  assert.ok(timer.remainingMs <= 60_000 && timer.remainingMs > 0);
+
+  resetTimer(room, host.id);
+  assert.equal(snapshot(room, host.id).room.timer, undefined);
+
+  startTimer(room, host.id, { mode: 'stopwatch' });
+  pauseTimer(room, host.id);
+  resumeTimer(room, host.id);
+  timer = snapshot(room, host.id).room.timer;
+  assert.equal(timer?.mode, 'stopwatch');
+  if (timer?.mode !== 'stopwatch') return;
+  assert.equal(timer.running, true);
+});
+
+test('timer supports stopwatch and clears on next round', () => {
+  const { room, host, voter } = setup();
+  addIssue(room, host.id, 'Checkout');
+  startTimer(room, host.id, { mode: 'stopwatch' });
+  let timer = snapshot(room, host.id).room.timer;
+  assert.equal(timer?.mode, 'stopwatch');
+  if (timer?.mode !== 'stopwatch') return;
+  assert.equal(timer.running, true);
+  assert.ok(timer.elapsedMs >= 0);
+
+  castVote(room, voter.id, '5');
+  revealVotes(room, host.id);
+  timer = snapshot(room, host.id).room.timer;
+  assert.equal(timer?.mode, 'stopwatch');
+  if (timer?.mode !== 'stopwatch') return;
+  assert.equal(timer.running, false);
+
+  nextRound(room, host.id);
+  assert.equal(snapshot(room, host.id).room.timer, undefined);
 });
 
 test('removing the last participant drops the room', () => {

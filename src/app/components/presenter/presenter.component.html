@@ -1,0 +1,95 @@
+<div class="presenter" role="dialog" aria-modal="true" aria-label="Modo apresentador">
+  <header class="presenter-header">
+    <div class="presenter-brand">
+      <img src="favicon.svg" alt="" />
+      <span>PO Poker</span>
+    </div>
+    <div class="presenter-meta">
+      <span>Sala {{ room.code }}</span>
+      @if (room.locked) {
+        <po-tag p-value="Sala travada" [p-type]="neutralType"></po-tag>
+      }
+      <po-button p-label="Sair" p-kind="tertiary" (p-click)="close.emit()"></po-button>
+    </div>
+  </header>
+
+  <main class="presenter-body">
+    <section class="presenter-story">
+      <span class="presenter-kicker">História atual</span>
+      <h1>{{ currentIssue?.title ?? 'Sem história selecionada' }}</h1>
+      <p>Rodada {{ room.round }} · {{ onlineCount }} online · {{ votedCount }} de {{ room.participants.length }} votaram</p>
+      @if (allVoted) {
+        <po-tag p-value="Todos votaram" [p-type]="successType"></po-tag>
+      }
+
+      <div class="presenter-timer">
+        <app-room-timer
+          [timer]="room.timer"
+          [isHost]="isHost"
+          [disabled]="disabled"
+          [hasIssue]="!!currentIssue"
+          (start)="timerStart.emit($event)"
+          (resume)="timerResume.emit()"
+          (pause)="timerPause.emit()"
+          (reset)="timerReset.emit()"
+        />
+      </div>
+
+      @if (room.revealed && currentIssue?.result; as result) {
+        <div class="presenter-result">
+          <div>
+            <span>Média</span>
+            <strong>{{ result.average ?? '—' }}</strong>
+          </div>
+          <div>
+            <span>Mediana</span>
+            <strong>{{ result.median ?? '—' }}</strong>
+          </div>
+          <div>
+            <span>Consenso</span>
+            <strong>{{ result.consensus ? 'Sim' : 'Não' }}</strong>
+          </div>
+          <div>
+            <span>Votos</span>
+            <strong>{{ result.votes }}</strong>
+          </div>
+        </div>
+      }
+    </section>
+
+    <section class="presenter-participants" aria-label="Participantes">
+      @for (participant of room.participants; track participant.id) {
+        <article class="presenter-participant" [class.offline]="!participant.online">
+          <div class="presenter-avatar">{{ participant.name.slice(0, 2).toUpperCase() }}</div>
+          <strong>{{ participant.name }}</strong>
+          <div class="presenter-tags">
+            @if (participant.isHost) {
+              <po-tag p-value="host" [p-type]="infoType"></po-tag>
+            }
+            <po-tag
+              [p-value]="room.revealed ? (participant.vote ?? '—') : participant.hasVoted ? 'votou' : 'aguardando'"
+              [p-type]="participant.hasVoted ? successType : neutralType"
+            ></po-tag>
+          </div>
+        </article>
+      }
+    </section>
+  </main>
+
+  <footer class="presenter-footer">
+    @if (isHost) {
+      @if (room.revealed) {
+        <po-button p-label="Próxima rodada" p-kind="primary" p-size="large" (p-click)="nextRound.emit()"></po-button>
+      } @else {
+        <po-button
+          p-label="Revelar votos"
+          p-kind="primary"
+          p-size="large"
+          [p-disabled]="votedCount === 0"
+          (p-click)="reveal.emit()"
+        ></po-button>
+      }
+    }
+    <po-button p-label="Voltar à sala" p-kind="secondary" p-size="large" class="presenter-exit" (p-click)="close.emit()"></po-button>
+  </footer>
+</div>

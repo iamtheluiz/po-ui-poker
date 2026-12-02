@@ -8,24 +8,28 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
+  PoDividerModule,
   PoHeaderModule,
   PoRadioGroupModule,
+  PoSwitchModule,
   PoThemeA11yEnum,
   PoThemeTypeEnum,
   type PoHeaderActionTool,
   type PoHeaderBrand,
   type PoRadioGroupOption,
 } from '@po-ui/ng-components';
+import { PreferencesStore } from '../../core/preferences-store.service';
 import { ThemeStore } from '../../core/theme-store.service';
 
 @Component({
   selector: 'app-header',
-  imports: [FormsModule, PoHeaderModule, PoRadioGroupModule],
+  imports: [FormsModule, PoDividerModule, PoHeaderModule, PoRadioGroupModule, PoSwitchModule],
   templateUrl: './app-header.component.html',
   styleUrl: './app-header.component.scss',
 })
 export class AppHeaderComponent implements AfterViewInit {
   private readonly theme = inject(ThemeStore);
+  private readonly preferences = inject(PreferencesStore);
   private readonly cdr = inject(ChangeDetectorRef);
 
   @ViewChild('appearance') private appearanceTemplate!: TemplateRef<unknown>;
@@ -57,13 +61,21 @@ export class AppHeaderComponent implements AfterViewInit {
     return this.theme.a11y();
   }
 
+  get sober(): boolean {
+    return this.preferences.sober();
+  }
+
+  get sound(): boolean {
+    return this.preferences.sound();
+  }
+
   ngAfterViewInit(): void {
     this.actionsTools = [
       {
         label: 'Aparência',
-        tooltip: 'Aparência',
+        tooltip: 'Aparência e preferências',
         icon: 'an an-sliders-horizontal',
-        popover: { content: this.appearanceTemplate, width: 320 },
+        popover: { content: this.appearanceTemplate, width: 340 },
       },
     ];
     // O template do po-header já foi renderizado; força a atualização do input p-actions-tools.
@@ -76,6 +88,14 @@ export class AppHeaderComponent implements AfterViewInit {
 
   onA11yChange(value: unknown): void {
     this.theme.setA11y(this.optionValue(value) as PoThemeA11yEnum);
+  }
+
+  onSoberChange(value: boolean): void {
+    this.preferences.setSober(Boolean(value));
+  }
+
+  onSoundChange(value: boolean): void {
+    this.preferences.setSound(Boolean(value));
   }
 
   private optionValue(value: unknown): unknown {

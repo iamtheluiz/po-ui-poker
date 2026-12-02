@@ -1,0 +1,37 @@
+.recap-table-wrapper {
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+
+.recap-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.recap-table th,
+.recap-table td {
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid var(--color-neutral-light-10);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.recap-table th {
+  color: var(--poker-muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.recap-table td:first-child {
+  min-width: 180px;
+  font-weight: 600;
+}
+
+.recap-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

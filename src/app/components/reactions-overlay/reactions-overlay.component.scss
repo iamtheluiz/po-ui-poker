@@ -811,6 +811,15 @@
   }
 }
 
+:host-context(html[data-effects='sober']) .reaction {
+  animation: reaction-fade 0.9s ease-out forwards;
+}
+
+:host-context(html[data-effects='sober']) .reaction::before,
+:host-context(html[data-effects='sober']) .impact {
+  display: none;
+}
+
 @keyframes reaction-fade {
   0% {
     opacity: 0;

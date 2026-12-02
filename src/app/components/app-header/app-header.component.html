@@ -27,5 +27,28 @@
     <p class="muted">
       AAA usa contraste, foco e áreas de toque maiores. AA é mais compacto.
     </p>
+
+    <po-divider></po-divider>
+
+    <div class="appearance-title">Movimento e som</div>
+
+    <po-switch
+      name="headerSober"
+      [ngModel]="sober"
+      (ngModelChange)="onSoberChange($event)"
+      p-label="Modo sóbrio"
+    ></po-switch>
+
+    <po-switch
+      name="headerSound"
+      [ngModel]="sound"
+      (ngModelChange)="onSoundChange($event)"
+      p-label="Som"
+    ></po-switch>
+
+    <p class="muted">
+      O modo sóbrio remove confete e efeitos dos emojis. O som toca em “todos votaram” e no fim
+      do timer.
+    </p>
   </div>
 </ng-template>

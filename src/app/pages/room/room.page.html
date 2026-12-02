@@ -1,50 +1,100 @@
 @if (roomForMe(); as room) {
-  <po-page-default
-    [p-title]="pageTitle()"
-    [p-subtitle]="subtitle()"
-    [p-actions]="pageActions()"
-  >
-    @if (status() === 'offline') {
-      <po-container [p-no-border]="true" class="offline-box">
-        <po-tag p-value="Reconectando…" [p-type]="warningType"></po-tag>
-        <span class="muted">As ações ficam indisponíveis até a conexão voltar.</span>
-      </po-container>
-    }
+  @if (presenting()) {
+    <app-presenter
+      [room]="room"
+      [isHost]="isHost()"
+      [disabled]="status() === 'offline'"
+      (close)="presenting.set(false)"
+      (reveal)="reveal()"
+      (nextRound)="nextRound()"
+      (timerStart)="onTimerStart($event)"
+      (timerResume)="onTimerResume()"
+      (timerPause)="onTimerPause()"
+      (timerReset)="onTimerReset()"
+    />
+  } @else {
+    <po-page-default
+      [p-title]="pageTitle()"
+      [p-subtitle]="subtitle()"
+      [p-actions]="pageActions()"
+    >
+      @if (status() === 'offline') {
+        <po-container [p-no-border]="true" class="status-box">
+          <po-tag p-value="Reconectando…" [p-type]="warningType"></po-tag>
+          <span class="muted">As ações ficam indisponíveis até a conexão voltar.</span>
+        </po-container>
+      }
 
-    <div class="room-layout">
-      <div class="room-main">
-        <app-participants
-          [room]="room"
-          [youId]="youId()"
-          (react)="onReact($event)"
-        />
+      @if (room.locked || allVoted()) {
+        <div class="room-status">
+          @if (room.locked) {
+            <po-tag p-value="Sala travada" [p-type]="warningType"></po-tag>
+          }
+          @if (allVoted()) {
+            <po-tag p-value="Todos votaram" [p-type]="successType"></po-tag>
+          }
+        </div>
+      }
 
-        @if (room.revealed) {
-          <app-results [room]="room" />
-        }
-
-        <po-container p-title="Sua carta">
-          <app-deck
-            [room]="room"
-            [youId]="youId()"
-            [disabled]="room.revealed || status() === 'offline'"
-            (vote)="onVote($event)"
+      <div class="room-layout">
+        <div class="room-main">
+          <app-room-timer
+            [timer]="room.timer"
+            [isHost]="isHost()"
+            [disabled]="status() === 'offline'"
+            [hasIssue]="!!currentIssue()"
+            (start)="onTimerStart($event)"
+            (resume)="onTimerResume()"
+            (pause)="onTimerPause()"
+            (reset)="onTimerReset()"
+            (ended)="onTimerEnd()"
           />
 
-          <po-divider></po-divider>
+          <app-participants
+            [room]="room"
+            [youId]="youId()"
+            (react)="onReact($event)"
+          />
 
-          <div class="reaction-row">
-            <span class="muted">Mandar para a mesa:</span>
-            <app-emoji-bar (pick)="onReact({ emoji: $event })"></app-emoji-bar>
-          </div>
-        </po-container>
+          @if (room.revealed) {
+            <app-results [room]="room" />
+          }
+
+          <po-container p-title="Sua carta">
+            <app-deck
+              [room]="room"
+              [youId]="youId()"
+              [disabled]="room.revealed || status() === 'offline'"
+              (vote)="onVote($event)"
+            />
+
+            <po-divider></po-divider>
+
+            <div class="reaction-row">
+              <span class="muted">Mandar para a mesa:</span>
+              <app-emoji-bar (pick)="onReact({ emoji: $event })"></app-emoji-bar>
+            </div>
+          </po-container>
+        </div>
+
+        <app-backlog [room]="room" [isHost]="isHost()" />
       </div>
 
-      <app-backlog [room]="room" [isHost]="isHost()" />
-    </div>
+      <app-session-recap #recap [room]="room" />
+      <app-invite-modal #invite [code]="room.code" />
+      @if (isHost()) {
+        <app-host-controls
+          #hostControls
+          [room]="room"
+          (lock)="onLock($event)"
+          (remove)="onRemove($event)"
+          (transfer)="onTransfer($event)"
+        />
+      }
 
-    <app-reactions-overlay [reactions]="reactions()" />
-  </po-page-default>
+      <app-reactions-overlay [reactions]="reactions()" />
+    </po-page-default>
+  }
 } @else {
   <po-page-default
     p-title="Entrar no PO Poker"

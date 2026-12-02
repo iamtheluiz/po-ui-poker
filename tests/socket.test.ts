@@ -81,6 +81,14 @@ test('two clients play a full round over socket.io', async () => {
     const addedIssue = await emit<null>(host, 'issue:add', { title: 'Checkout' });
     assert.equal(addedIssue.ok, true);
 
+    const timerStarted = await emit<null>(host, 'timer:start', { mode: 'stopwatch' });
+    assert.equal(timerStarted.ok, true);
+    const timerView = await waitState(
+      voter,
+      snapshot => snapshot.room.timer?.mode === 'stopwatch' && snapshot.room.timer.running,
+    );
+    assert.equal(timerView.room.timer?.mode, 'stopwatch');
+
     const voterId = joined.data.snapshot.youId;
     const hostSawVote = waitState(
       host,
@@ -110,6 +118,7 @@ test('two clients play a full round over socket.io', async () => {
       revealedView.room.participants.find(participant => participant.id === voterId)?.vote,
       '5',
     );
+    assert.equal(revealedView.room.timer?.running, false);
 
     const reaction = new Promise<ReactionEvent>(resolve => voter.once('reaction', resolve));
     const reacted = await emit<null>(host, 'reaction', { emoji: '🔥', targetId: voterId });
@@ -125,6 +134,13 @@ test('two clients play a full round over socket.io', async () => {
       const extra = await emit<null>(host, 'reaction', { emoji: '🎉', targetId: voterId });
       assert.equal(extra.ok, true);
     }
+
+    const kicked = new Promise<{ code: string }>(resolve =>
+      voter.once('room:kicked', resolve),
+    );
+    const kickAck = await emit<null>(host, 'room:remove', { participantId: voterId });
+    assert.equal(kickAck.ok, true);
+    assert.equal((await kicked).code, code);
   } finally {
     host.disconnect();
     voter.disconnect();

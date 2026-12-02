@@ -1,4 +1,16 @@
-import { expect, test } from '@playwright/test';
+import { Page, expect, test } from '@playwright/test';
+
+async function clickAction(page: Page, label: string): Promise<void> {
+  await page.locator('.po-dropdown-button').click();
+  const option = page.locator(`.po-item-list__action[aria-label="${label}"]`);
+  await expect(option).toBeVisible();
+  await page.evaluate(action => {
+    const item = [...document.querySelectorAll('.po-item-list__action')].find(
+      element => element.getAttribute('aria-label') === action,
+    );
+    (item as HTMLElement | undefined)?.click();
+  }, label);
+}
 
 test('cria sala, entra, vota, revela e reconecta', async ({ browser }) => {
   const hostContext = await browser.newContext();
@@ -20,6 +32,18 @@ test('cria sala, entra, vota, revela e reconecta', async ({ browser }) => {
   await guest.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(host.getByText('0 de 2 votaram')).toBeVisible();
 
+  const backlog = host.locator('app-backlog');
+  await backlog.getByLabel('Nova história').fill('Checkout E2E');
+  await backlog.getByRole('button', { name: 'Adicionar' }).click();
+  await expect(host.getByText('Checkout E2E').first()).toBeVisible();
+
+  const timer = host.locator('app-room-timer');
+  await timer.getByRole('button', { name: 'Iniciar' }).click();
+  await expect(timer.getByText('Em andamento')).toBeVisible();
+  await timer.getByRole('button', { name: 'Pausar' }).click();
+  await expect(timer.getByText('Pausado')).toBeVisible();
+  await timer.getByRole('button', { name: 'Resetar' }).click();
+
   await guest.locator('app-deck po-widget[aria-label="Carta 5"] .po-widget').click();
   await expect(host.getByText('1 de 2 votaram')).toBeVisible();
   await expect(host.getByRole('button', { name: 'Revelar votos' })).toBeEnabled();
@@ -31,11 +55,44 @@ test('cria sala, entra, vota, revela e reconecta', async ({ browser }) => {
     /selected/,
   );
 
+  await clickAction(host, 'Convidar');
+  const invite = host.locator('po-modal').filter({ hasText: 'Convidar para a sala' });
+  await expect(invite.getByAltText('QR code do convite da sala')).toHaveAttribute(
+    'src',
+    /^data:image\/png;base64,/,
+  );
+  await host.keyboard.press('Escape');
+  await expect(invite).toBeHidden();
+
+  await clickAction(host, 'Resumo');
+  const recap = host.locator('po-modal').filter({ hasText: 'Resumo da sessão' });
+  await expect(recap.getByText('Checkout E2E')).toBeVisible();
+  await expect(recap.getByRole('button', { name: 'Copiar Markdown' })).toBeVisible();
+  await host.keyboard.press('Escape');
+  await expect(recap).toBeHidden();
+
+  await clickAction(host, 'Apresentar');
+  const presenter = host.locator('.presenter');
+  await expect(presenter).toBeVisible();
+  await expect(presenter.getByRole('heading', { name: 'Checkout E2E' })).toBeVisible();
+  await expect(presenter.getByRole('button', { name: 'Gerenciar' })).toHaveCount(0);
+  await presenter.getByRole('button', { name: 'Voltar à sala' }).click();
+  await expect(presenter).toHaveCount(0);
+
   await guest.reload();
   await expect(
     guest.locator('.participant-name').filter({ hasText: 'Convidado E2E' }),
   ).toBeVisible();
   await expect(guest.getByText('Resultado da rodada 1')).toBeVisible();
+
+  await host.getByRole('button', { name: 'Gerenciar' }).click();
+  const manage = host.locator('po-modal').filter({ hasText: 'Gerenciar sala' });
+  await manage.getByRole('button', { name: 'Travar sala' }).click();
+  await expect(host.getByText('Sala travada').first()).toBeVisible();
+  await manage.getByRole('button', { name: 'Destravar' }).click();
+  await manage.getByRole('button', { name: 'Transferir host' }).click();
+  await expect(guest.getByRole('button', { name: 'Gerenciar' })).toBeVisible();
+  await expect(host.getByRole('button', { name: 'Gerenciar' })).toHaveCount(0);
 
   await hostContext.close();
   await guestContext.close();

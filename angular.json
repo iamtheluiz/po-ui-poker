@@ -56,6 +56,7 @@
               "./node_modules/@po-ui/style/css/po-theme-default.min.css",
               "src/styles.scss"
             ],
+            "allowedCommonJsDependencies": ["qrcode"],
             "polyfills": ["zone.js"]
           },
           "configurations": {

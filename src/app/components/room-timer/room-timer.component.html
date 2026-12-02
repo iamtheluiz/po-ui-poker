@@ -1,0 +1,76 @@
+<po-container class="timer">
+  <div class="timer-head">
+    <div>
+      <span class="timer-title">Timer</span>
+      <span class="timer-mode">{{ modeLabel }}</span>
+    </div>
+    @if (timer) {
+      <po-tag
+        [p-value]="running ? 'Em andamento' : 'Pausado'"
+        [p-type]="running ? successType : warningType"
+      ></po-tag>
+    }
+  </div>
+
+  <div class="timer-display" aria-live="polite">{{ display }}</div>
+
+  @if (isHost) {
+    <div class="timer-controls">
+      <po-select
+        name="timerMode"
+        [ngModel]="mode"
+        (ngModelChange)="mode = $event"
+        p-label="Modo"
+        [p-disabled]="disabled || !!timer"
+        [p-options]="[
+          { label: 'Contagem regressiva', value: 'countdown' },
+          { label: 'Cronômetro', value: 'stopwatch' }
+        ]"
+      ></po-select>
+
+      @if (mode === 'countdown') {
+        <po-select
+          name="timerDuration"
+          [ngModel]="durationMs"
+          (ngModelChange)="durationMs = $event"
+          p-label="Duração"
+          [p-disabled]="disabled || !!timer"
+          [p-options]="durationOptions"
+        ></po-select>
+      }
+
+      <div class="timer-actions">
+        @if (running) {
+          <po-button
+            p-label="Pausar"
+            p-kind="primary"
+            [p-disabled]="disabled"
+            (p-click)="pause.emit()"
+          ></po-button>
+        } @else if (timer) {
+          <po-button
+            p-label="Retomar"
+            p-kind="primary"
+            [p-disabled]="disabled"
+            (p-click)="resume.emit()"
+          ></po-button>
+        } @else {
+          <po-button
+            p-label="Iniciar"
+            p-kind="primary"
+            [p-disabled]="disabled || !hasIssue"
+            (p-click)="startTimer()"
+          ></po-button>
+        }
+        <po-button
+          p-label="Resetar"
+          [p-disabled]="disabled || !timer"
+          (p-click)="reset.emit()"
+        ></po-button>
+      </div>
+    </div>
+    @if (!hasIssue) {
+      <p class="muted">Selecione uma história para iniciar o timer.</p>
+    }
+  }
+</po-container>

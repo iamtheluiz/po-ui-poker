@@ -38,6 +38,14 @@ app-header .po-header-side-menu {
   font-size: 0.85rem;
 }
 
+html[data-effects='sober'] app-confetti {
+  display: none;
+}
+
+html[data-effects='sober'] app-participant-card.hit {
+  animation: none !important;
+}
+
 /* AAA exige alvos de toque maiores também nos controles customizados. */
 html[data-a11y='AAA'] .emoji {
   width: 44px;

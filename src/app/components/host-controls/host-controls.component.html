@@ -1,0 +1,53 @@
+<po-modal #modal p-title="Gerenciar sala" p-size="medium">
+  <div class="host-controls">
+    <div class="host-lock">
+      <div>
+        <strong>Sala {{ room.locked ? 'travada' : 'aberta' }}</strong>
+        <p class="muted">
+          {{ room.locked ? 'Novos participantes não conseguem entrar.' : 'Qualquer pessoa com o link pode entrar.' }}
+        </p>
+      </div>
+      <po-button
+        [p-label]="room.locked ? 'Destravar' : 'Travar sala'"
+        [p-kind]="room.locked ? 'primary' : 'secondary'"
+        (p-click)="lock.emit(!room.locked)"
+      ></po-button>
+    </div>
+
+    <po-divider></po-divider>
+
+    <div class="host-participants">
+      @for (participant of room.participants; track participant.id) {
+        <div class="host-participant">
+          <div class="host-participant-info">
+            <strong>{{ participant.name }}</strong>
+            @if (participant.isHost) {
+              <po-tag p-value="host" [p-type]="infoType"></po-tag>
+            }
+            <po-tag
+              [p-value]="participant.online ? 'online' : 'offline'"
+              [p-type]="participant.online ? infoType : warningType"
+            ></po-tag>
+          </div>
+
+          @if (!participant.isHost) {
+            <div class="host-participant-actions">
+              <po-button
+                p-label="Transferir host"
+                p-kind="tertiary"
+                [p-disabled]="!participant.online"
+                (p-click)="transferHost(participant)"
+              ></po-button>
+              <po-button
+                p-label="Remover"
+                p-kind="tertiary"
+                [p-danger]="true"
+                (p-click)="confirmRemove(participant)"
+              ></po-button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</po-modal>

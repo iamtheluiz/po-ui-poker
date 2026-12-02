@@ -2,11 +2,14 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { deckValues, isDeckId, type DeckId } from '../shared/decks.js';
 import type {
   CreatePayload,
+  IssueResult,
   JoinPayload,
   PublicRoom,
+  PublicRoomTimer,
   Snapshot,
+  TimerStartPayload,
 } from '../shared/protocol.js';
-import { mostVoted } from '../shared/stats.js';
+import { computeStats, mostVoted } from '../shared/stats.js';
 
 export class RuleError extends Error {}
 
@@ -25,6 +28,15 @@ export interface Issue {
   id: string;
   title: string;
   estimate?: string;
+  result?: IssueResult;
+}
+
+export interface RoomTimer {
+  mode: PublicRoomTimer['mode'];
+  durationMs?: number;
+  baseMs: number;
+  startedAt?: number;
+  running: boolean;
 }
 
 export interface Room {
@@ -37,6 +49,8 @@ export interface Room {
   currentIssueId?: string;
   revealed: boolean;
   round: number;
+  locked: boolean;
+  timer?: RoomTimer;
   version: number;
   createdAt: number;
   updatedAt: number;
@@ -106,6 +120,7 @@ export function createRoom(payload: CreatePayload): { room: Room; participant: P
     issues: [],
     revealed: false,
     round: 1,
+    locked: false,
     version: 1,
     createdAt: Date.now(),
     updatedAt: Date.now(),
@@ -130,6 +145,8 @@ export function joinRoom(payload: JoinPayload): { room: Room; participant: Parti
       return { room, participant: existing };
     }
   }
+
+  if (room.locked) throw new RuleError('Sala bloqueada pelo host');
 
   const participant = addParticipant(room, requireText(payload?.name, 'Nome', 40));
   return { room, participant };
@@ -193,6 +210,136 @@ function mustHost(room: Room, participantId: string): Participant {
   return participant;
 }
 
+function timerElapsed(timer: RoomTimer): number {
+  return timer.running ? Math.max(0, Date.now() - (timer.startedAt ?? Date.now())) : 0;
+}
+
+function timerView(timer: RoomTimer): PublicRoomTimer {
+  const elapsed = timerElapsed(timer);
+  if (timer.mode === 'countdown') {
+    return {
+      mode: 'countdown',
+      durationMs: timer.durationMs ?? 0,
+      remainingMs: Math.max(0, timer.baseMs - elapsed),
+      running: timer.running,
+    };
+  }
+  return { mode: 'stopwatch', elapsedMs: timer.baseMs + elapsed, running: timer.running };
+}
+
+function stopTimer(room: Room): void {
+  const timer = room.timer;
+  if (!timer?.running) return;
+  const elapsed = timerElapsed(timer);
+  timer.baseMs =
+    timer.mode === 'countdown'
+      ? Math.max(0, timer.baseMs - elapsed)
+      : timer.baseMs + elapsed;
+  timer.running = false;
+  timer.startedAt = undefined;
+}
+
+function clearTimer(room: Room): void {
+  room.timer = undefined;
+}
+
+export function setRoomLocked(room: Room, participantId: string, locked: unknown): void {
+  mustHost(room, participantId);
+  const next = Boolean(locked);
+  if (room.locked === next) return;
+  room.locked = next;
+  touch(room);
+}
+
+export function transferHostTo(
+  room: Room,
+  participantId: string,
+  targetId: string,
+): Participant {
+  mustHost(room, participantId);
+  const target = room.participants.find(participant => participant.id === targetId);
+  if (!target) throw new RuleError('Participante não encontrado');
+  if (!target.online) throw new RuleError('Só é possível transferir para alguém online');
+  if (target.id === participantId) return target;
+
+  for (const participant of room.participants) participant.isHost = false;
+  target.isHost = true;
+  room.hostId = target.id;
+  touch(room);
+  return target;
+}
+
+export function kickParticipant(
+  room: Room,
+  participantId: string,
+  targetId: string,
+): Participant {
+  mustHost(room, participantId);
+  if (participantId === targetId) {
+    throw new RuleError('Transfira o host antes de remover a si mesmo');
+  }
+  const target = room.participants.find(participant => participant.id === targetId);
+  if (!target) throw new RuleError('Participante não encontrado');
+  room.participants = room.participants.filter(participant => participant.id !== targetId);
+  touch(room);
+  return target;
+}
+
+export function startTimer(
+  room: Room,
+  participantId: string,
+  payload: TimerStartPayload,
+): void {
+  mustHost(room, participantId);
+  if (!room.currentIssueId) throw new RuleError('Selecione uma história antes de iniciar o timer');
+  if (room.timer?.running) throw new RuleError('O timer já está em andamento');
+
+  const now = Date.now();
+  if (payload?.mode === 'stopwatch') {
+    room.timer = { mode: 'stopwatch', baseMs: 0, startedAt: now, running: true };
+  } else if (payload?.mode === 'countdown') {
+    const durationMs = Number(payload.durationMs);
+    if (!Number.isFinite(durationMs) || durationMs < 30_000 || durationMs > 30 * 60_000) {
+      throw new RuleError('Duração do timer inválida');
+    }
+    room.timer = {
+      mode: 'countdown',
+      durationMs,
+      baseMs: durationMs,
+      startedAt: now,
+      running: true,
+    };
+  } else {
+    throw new RuleError('Modo de timer inválido');
+  }
+  touch(room);
+}
+
+export function pauseTimer(room: Room, participantId: string): void {
+  mustHost(room, participantId);
+  if (!room.timer) throw new RuleError('O timer não foi iniciado');
+  if (!room.timer.running) return;
+  stopTimer(room);
+  touch(room);
+}
+
+export function resumeTimer(room: Room, participantId: string): void {
+  mustHost(room, participantId);
+  const timer = room.timer;
+  if (!timer) throw new RuleError('O timer não foi iniciado');
+  if (timer.running) return;
+  timer.startedAt = Date.now();
+  timer.running = true;
+  touch(room);
+}
+
+export function resetTimer(room: Room, participantId: string): void {
+  mustHost(room, participantId);
+  if (!room.timer) return;
+  clearTimer(room);
+  touch(room);
+}
+
 function resetRound(room: Room): void {
   for (const participant of room.participants) participant.vote = undefined;
   room.revealed = false;
@@ -214,20 +361,32 @@ export function revealVotes(room: Room, participantId: string): void {
   if (room.revealed) throw new RuleError('A rodada já foi revelada');
 
   const current = room.issues.find(issue => issue.id === room.currentIssueId);
+  const votes = room.participants
+    .map(participant => participant.vote)
+    .filter((vote): vote is string => Boolean(vote));
   if (current) {
-    const votes = room.participants
-      .map(participant => participant.vote)
-      .filter((vote): vote is string => Boolean(vote));
+    const stats = computeStats(votes, room.deck);
     const estimate = mostVoted(votes, room.deck);
     if (estimate) current.estimate = estimate;
+    if (votes.length) {
+      current.result = {
+        estimate,
+        average: stats.average,
+        median: stats.median,
+        consensus: stats.consensus,
+        votes: stats.count,
+      };
+    }
   }
 
+  stopTimer(room);
   room.revealed = true;
   touch(room);
 }
 
 export function nextRound(room: Room, participantId: string): void {
   mustHost(room, participantId);
+  clearTimer(room);
   resetRound(room);
   touch(room);
 }
@@ -238,6 +397,7 @@ export function addIssue(room: Room, participantId: string, title: unknown): voi
   room.issues.push(issue);
   if (!room.currentIssueId) {
     room.currentIssueId = issue.id;
+    clearTimer(room);
     // Só reinicia a rodada se já havia votos ou revelação; começar a primeira história não é uma rodada nova.
     if (room.revealed || room.participants.some(participant => participant.vote)) resetRound(room);
   }
@@ -249,6 +409,7 @@ export function selectIssue(room: Room, participantId: string, issueId: unknown)
   const issue = room.issues.find(item => item.id === issueId);
   if (!issue) throw new RuleError('História não encontrada');
   room.currentIssueId = issue.id;
+  clearTimer(room);
   resetRound(room);
   touch(room);
 }
@@ -259,6 +420,7 @@ export function deleteIssue(room: Room, participantId: string, issueId: unknown)
   room.issues = room.issues.filter(item => item.id !== issueId);
   if (room.currentIssueId === issueId) {
     room.currentIssueId = room.issues[0]?.id;
+    clearTimer(room);
     resetRound(room);
   }
   touch(room);
@@ -272,8 +434,13 @@ export function snapshot(room: Room, viewerId: string): Snapshot {
     revealed: room.revealed,
     round: room.round,
     hostId: room.hostId,
+    locked: room.locked,
+    timer: room.timer ? timerView(room.timer) : undefined,
     currentIssueId: room.currentIssueId,
-    issues: room.issues.map(issue => ({ ...issue })),
+    issues: room.issues.map(issue => ({
+      ...issue,
+      result: issue.result ? { ...issue.result } : undefined,
+    })),
     participants: room.participants.map(participant => ({
       id: participant.id,
       name: participant.name,

@@ -12,9 +12,13 @@ import type {
   CreatePayload,
   JoinPayload,
   Joined,
+  LockPayload,
+  ParticipantTargetPayload,
   ReactionEvent,
   ReactionPayload,
   ServerToClientEvents,
+  Snapshot,
+  TimerStartPayload,
   VotePayload,
   IssueAddPayload,
   IssueSelectPayload,
@@ -34,6 +38,13 @@ import {
   RuleError,
   selectIssue,
   snapshot,
+  startTimer,
+  resumeTimer,
+  pauseTimer,
+  resetTimer,
+  setRoomLocked,
+  kickParticipant,
+  transferHostTo,
   transferHost,
   unbindParticipant,
   addIssue,
@@ -274,6 +285,76 @@ export function createAppServer() {
         const room = currentRoom(socket);
         if (!room || !socket.data.participantId) throw new RuleError('Você não está em uma sala');
         nextRound(room, socket.data.participantId);
+        return { room, data: null };
+      });
+    });
+
+    socket.on('room:lock', (payload: LockPayload, ack) => {
+      run<null>(ack, () => {
+        const room = currentRoom(socket);
+        if (!room || !socket.data.participantId) throw new RuleError('Você não está em uma sala');
+        setRoomLocked(room, socket.data.participantId, payload?.locked);
+        return { room, data: null };
+      });
+    });
+
+    socket.on('room:remove', (payload: ParticipantTargetPayload, ack) => {
+      run<null>(ack, () => {
+        const room = currentRoom(socket);
+        if (!room || !socket.data.participantId) throw new RuleError('Você não está em uma sala');
+        const target = kickParticipant(room, socket.data.participantId, payload?.participantId);
+        const targetSocket = target.socketId ? io.sockets.sockets.get(target.socketId) : undefined;
+        if (targetSocket) {
+          targetSocket.emit('room:kicked', { code: room.code });
+          targetSocket.data.code = undefined;
+          targetSocket.data.participantId = undefined;
+          void targetSocket.leave(room.code);
+        }
+        return { room, data: null };
+      });
+    });
+
+    socket.on('room:transfer-host', (payload: ParticipantTargetPayload, ack) => {
+      run<null>(ack, () => {
+        const room = currentRoom(socket);
+        if (!room || !socket.data.participantId) throw new RuleError('Você não está em uma sala');
+        transferHostTo(room, socket.data.participantId, payload?.participantId);
+        return { room, data: null };
+      });
+    });
+
+    socket.on('timer:start', (payload: TimerStartPayload, ack) => {
+      run<null>(ack, () => {
+        const room = currentRoom(socket);
+        if (!room || !socket.data.participantId) throw new RuleError('Você não está em uma sala');
+        startTimer(room, socket.data.participantId, payload);
+        return { room, data: null };
+      });
+    });
+
+    socket.on('timer:pause', ack => {
+      run<null>(ack, () => {
+        const room = currentRoom(socket);
+        if (!room || !socket.data.participantId) throw new RuleError('Você não está em uma sala');
+        pauseTimer(room, socket.data.participantId);
+        return { room, data: null };
+      });
+    });
+
+    socket.on('timer:resume', ack => {
+      run<null>(ack, () => {
+        const room = currentRoom(socket);
+        if (!room || !socket.data.participantId) throw new RuleError('Você não está em uma sala');
+        resumeTimer(room, socket.data.participantId);
+        return { room, data: null };
+      });
+    });
+
+    socket.on('timer:reset', ack => {
+      run<null>(ack, () => {
+        const room = currentRoom(socket);
+        if (!room || !socket.data.participantId) throw new RuleError('Você não está em uma sala');
+        resetTimer(room, socket.data.participantId);
         return { room, data: null };
       });
     });

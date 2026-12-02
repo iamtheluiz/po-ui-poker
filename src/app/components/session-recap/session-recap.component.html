@@ -1,0 +1,44 @@
+<po-modal #modal p-title="Resumo da sessão" p-size="large">
+  @if (issues.length) {
+    <div class="recap-table-wrapper">
+      <table class="recap-table">
+        <thead>
+          <tr>
+            <th>História</th>
+            <th>Estimativa</th>
+            <th>Média</th>
+            <th>Mediana</th>
+            <th>Consenso</th>
+            <th>Votos</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (issue of issues; track issue.id) {
+            <tr>
+              <td>{{ issue.title }}</td>
+              <td>{{ issue.result?.estimate ?? '—' }}</td>
+              <td>{{ issue.result?.average ?? '—' }}</td>
+              <td>{{ issue.result?.median ?? '—' }}</td>
+              <td>
+                <po-tag
+                  [p-value]="issue.result?.consensus ? 'Sim' : 'Não'"
+                  [p-type]="issue.result?.consensus ? successType : neutralType"
+                ></po-tag>
+              </td>
+              <td>{{ issue.result?.votes ?? 0 }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="recap-actions">
+      <po-button p-label="Copiar Markdown" (p-click)="copyMarkdown()"></po-button>
+      <po-button p-label="Copiar CSV" (p-click)="copyCsv()"></po-button>
+    </div>
+  } @else {
+    <p class="muted">
+      Ainda não há histórias reveladas. Revele uma rodada para começar o resumo.
+    </p>
+  }
+</po-modal>

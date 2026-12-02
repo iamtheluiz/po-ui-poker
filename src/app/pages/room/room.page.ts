@@ -1,4 +1,13 @@
-import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  HostListener,
+  ViewChild,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -18,10 +27,16 @@ import type { PublicRoom } from '@shared/protocol';
 import { BacklogComponent } from '../../components/backlog/backlog.component';
 import { DeckComponent } from '../../components/deck/deck.component';
 import { EmojiBarComponent } from '../../components/emoji-bar/emoji-bar.component';
+import { HostControlsComponent } from '../../components/host-controls/host-controls.component';
+import { InviteModalComponent } from '../../components/invite-modal/invite-modal.component';
 import { ParticipantsComponent } from '../../components/participants/participants.component';
+import { PresenterComponent } from '../../components/presenter/presenter.component';
 import { ReactionsOverlayComponent } from '../../components/reactions-overlay/reactions-overlay.component';
 import { ResultsComponent } from '../../components/results/results.component';
+import { RoomTimerComponent, type TimerStart } from '../../components/room-timer/room-timer.component';
+import { SessionRecapComponent } from '../../components/session-recap/session-recap.component';
 import { RoomStore } from '../../core/room-store.service';
+import { SoundService } from '../../core/sound.service';
 import { loadName, loadSession } from '../../core/session';
 
 @Component({
@@ -38,9 +53,14 @@ import { loadName, loadSession } from '../../core/session';
     BacklogComponent,
     DeckComponent,
     EmojiBarComponent,
+    HostControlsComponent,
+    InviteModalComponent,
     ParticipantsComponent,
+    PresenterComponent,
     ReactionsOverlayComponent,
     ResultsComponent,
+    RoomTimerComponent,
+    SessionRecapComponent,
   ],
   templateUrl: './room.page.html',
   styleUrl: './room.page.scss',
@@ -50,9 +70,15 @@ export class RoomPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly notifications = inject(PoNotificationService);
+  private readonly sound = inject(SoundService);
   private readonly destroyRef = inject(DestroyRef);
 
+  @ViewChild('recap') private recap!: SessionRecapComponent;
+  @ViewChild('invite') private invite!: InviteModalComponent;
+  @ViewChild('hostControls') private hostControls!: HostControlsComponent;
+
   protected readonly code = signal('');
+  protected readonly presenting = signal(false);
   protected readonly room = this.store.room;
   protected readonly youId = this.store.youId;
   protected readonly status = this.store.status;
@@ -78,6 +104,12 @@ export class RoomPage {
   protected readonly onlineCount = computed(
     () => this.roomForMe()?.participants.filter(participant => participant.online).length ?? 0,
   );
+  protected readonly allVoted = computed(() => {
+    const room = this.roomForMe();
+    if (!room || room.revealed) return false;
+    const online = room.participants.filter(participant => participant.online);
+    return online.length > 1 && online.every(participant => participant.hasVoted);
+  });
   protected readonly subtitle = computed(() => {
     const room = this.roomForMe();
     if (!room) return '';
@@ -103,16 +135,21 @@ export class RoomPage {
           action: () => void this.store.reveal(),
         });
       }
+      actions.push({ label: 'Gerenciar', action: () => this.hostControls.open() });
     }
 
-    actions.push({ label: 'Copiar link', action: () => void this.copyLink() });
+    actions.push({ label: 'Apresentar', action: () => this.presenting.set(true) });
+    actions.push({ label: 'Convidar', action: () => void this.invite.open() });
+    actions.push({ label: 'Resumo', action: () => this.recap.open() });
     actions.push({ label: 'Sair', type: 'danger', action: () => void this.leave() });
     return actions;
   });
 
   protected readonly warningType = PoTagType.Warning;
+  protected readonly successType = PoTagType.Success;
   protected gateName = loadName();
   private tried = false;
+  private lastAllVotedRound = -1;
 
   constructor() {
     this.route.paramMap
@@ -122,13 +159,29 @@ export class RoomPage {
         if (code !== this.code()) {
           this.code.set(code);
           this.tried = false;
+          this.lastAllVotedRound = -1;
         }
         void this.tryAutoJoin();
       });
+
+    effect(() => {
+      const room = this.roomForMe();
+      if (!room || !this.allVoted()) return;
+      if (this.lastAllVotedRound === room.round) return;
+      this.lastAllVotedRound = room.round;
+      this.notifications.success('Todos os participantes online já votaram.');
+      this.sound.play('votes');
+    });
   }
 
   @HostListener('window:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.presenting()) {
+      this.presenting.set(false);
+      return;
+    }
+    if (this.presenting()) return;
+
     const target = event.target as HTMLElement | null;
     if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
 
@@ -157,20 +210,49 @@ export class RoomPage {
     void this.store.vote(value);
   }
 
+  reveal(): void {
+    void this.store.reveal();
+  }
+
+  nextRound(): void {
+    void this.store.nextRound();
+  }
+
   onReact(event: { emoji: string; targetId?: string }): void {
     this.store.react(event.emoji, event.targetId);
   }
 
-  async copyLink(): Promise<void> {
-    const room = this.roomForMe();
-    if (!room) return;
-    const url = `${window.location.origin}/room/${room.code}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      this.notifications.success('Link copiado!');
-    } catch {
-      window.prompt('Copie o link da sala:', url);
-    }
+  onTimerStart(payload: TimerStart): void {
+    void this.store.startTimer(payload);
+  }
+
+  onTimerPause(): void {
+    void this.store.pauseTimer();
+  }
+
+  onTimerResume(): void {
+    void this.store.resumeTimer();
+  }
+
+  onTimerReset(): void {
+    void this.store.resetTimer();
+  }
+
+  onTimerEnd(): void {
+    this.sound.play('timer');
+    this.notifications.warning('Tempo esgotado!');
+  }
+
+  onLock(locked: boolean): void {
+    void this.store.lockRoom(locked);
+  }
+
+  onRemove(participantId: string): void {
+    void this.store.removeParticipant(participantId);
+  }
+
+  onTransfer(participantId: string): void {
+    void this.store.transferHost(participantId);
   }
 
   async leave(): Promise<void> {

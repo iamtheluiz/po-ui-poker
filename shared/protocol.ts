@@ -9,11 +9,35 @@ export interface PublicParticipant {
   vote?: string;
 }
 
+export interface IssueResult {
+  estimate?: string;
+  average?: number;
+  median?: number;
+  consensus: boolean;
+  votes: number;
+}
+
 export interface PublicIssue {
   id: string;
   title: string;
   estimate?: string;
+  result?: IssueResult;
 }
+
+export type RoomTimerMode = 'countdown' | 'stopwatch';
+
+export type PublicRoomTimer =
+  | {
+      mode: 'countdown';
+      durationMs: number;
+      remainingMs: number;
+      running: boolean;
+    }
+  | {
+      mode: 'stopwatch';
+      elapsedMs: number;
+      running: boolean;
+    };
 
 export interface PublicRoom {
   code: string;
@@ -22,6 +46,8 @@ export interface PublicRoom {
   revealed: boolean;
   round: number;
   hostId: string;
+  locked: boolean;
+  timer?: PublicRoomTimer;
   currentIssueId?: string;
   issues: PublicIssue[];
   participants: PublicParticipant[];
@@ -86,6 +112,18 @@ export interface ReactionEvent {
   targetId?: string;
 }
 
+export interface LockPayload {
+  locked: boolean;
+}
+
+export interface ParticipantTargetPayload {
+  participantId: string;
+}
+
+export type TimerStartPayload =
+  | { mode: 'countdown'; durationMs: number }
+  | { mode: 'stopwatch' };
+
 export interface ClientToServerEvents {
   'room:create': (payload: CreatePayload, ack: (result: Ack<Joined>) => void) => void;
   'room:join': (payload: JoinPayload, ack: (result: Ack<Joined>) => void) => void;
@@ -93,6 +131,16 @@ export interface ClientToServerEvents {
   'room:vote': (payload: VotePayload, ack: (result: Ack<null>) => void) => void;
   'room:reveal': (ack: (result: Ack<null>) => void) => void;
   'room:next-round': (ack: (result: Ack<null>) => void) => void;
+  'room:lock': (payload: LockPayload, ack: (result: Ack<null>) => void) => void;
+  'room:remove': (payload: ParticipantTargetPayload, ack: (result: Ack<null>) => void) => void;
+  'room:transfer-host': (
+    payload: ParticipantTargetPayload,
+    ack: (result: Ack<null>) => void,
+  ) => void;
+  'timer:start': (payload: TimerStartPayload, ack: (result: Ack<null>) => void) => void;
+  'timer:resume': (ack: (result: Ack<null>) => void) => void;
+  'timer:pause': (ack: (result: Ack<null>) => void) => void;
+  'timer:reset': (ack: (result: Ack<null>) => void) => void;
   'issue:add': (payload: IssueAddPayload, ack: (result: Ack<null>) => void) => void;
   'issue:select': (payload: IssueSelectPayload, ack: (result: Ack<null>) => void) => void;
   'issue:delete': (payload: IssueSelectPayload, ack: (result: Ack<null>) => void) => void;
@@ -101,5 +149,6 @@ export interface ClientToServerEvents {
 
 export interface ServerToClientEvents {
   'room:state': (snapshot: Snapshot) => void;
+  'room:kicked': (event: { code: string }) => void;
   reaction: (event: ReactionEvent) => void;
 }

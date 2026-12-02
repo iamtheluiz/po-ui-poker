@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { PoNotificationService } from '@po-ui/ng-components';
 import type { DeckId } from '@shared/decks';
 import type {
@@ -100,6 +101,7 @@ export class RoomStore {
   private readonly socketService = inject(SocketService);
   private readonly notifications = inject(PoNotificationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
   private readonly socket = this.socketService.socket;
 
   readonly status = signal<RoomStatus>('idle');
@@ -114,6 +116,7 @@ export class RoomStore {
 
   constructor() {
     this.socket.on('room:state', snapshot => this.apply(snapshot));
+    this.socket.on('room:kicked', event => this.handleKicked(event));
     this.socket.on('reaction', event => this.handleReaction(event));
     this.socket.on('connect', () => void this.rejoin());
     this.socket.on('disconnect', () => {
@@ -124,6 +127,7 @@ export class RoomStore {
 
     this.destroyRef.onDestroy(() => {
       this.socket.off('room:state');
+      this.socket.off('room:kicked');
       this.socket.off('reaction');
       this.socket.off('connect');
       this.socket.off('disconnect');
@@ -195,6 +199,34 @@ export class RoomStore {
     await this.action('room:next-round');
   }
 
+  async lockRoom(locked: boolean): Promise<void> {
+    await this.action('room:lock', { locked });
+  }
+
+  async removeParticipant(participantId: string): Promise<void> {
+    await this.action('room:remove', { participantId });
+  }
+
+  async transferHost(participantId: string): Promise<void> {
+    await this.action('room:transfer-host', { participantId });
+  }
+
+  async startTimer(payload: { mode: 'countdown'; durationMs: number } | { mode: 'stopwatch' }): Promise<void> {
+    await this.action('timer:start', payload);
+  }
+
+  async pauseTimer(): Promise<void> {
+    await this.action('timer:pause');
+  }
+
+  async resumeTimer(): Promise<void> {
+    await this.action('timer:resume');
+  }
+
+  async resetTimer(): Promise<void> {
+    await this.action('timer:reset');
+  }
+
   async addIssue(title: string): Promise<boolean> {
     const result = await this.socketService.request<null>('issue:add', { title });
     if (!result.ok) {
@@ -216,6 +248,17 @@ export class RoomStore {
     void this.socketService.request<null>('reaction', { emoji, targetId }).then(result => {
       if (!result.ok) this.notifications.error(result.error);
     });
+  }
+
+  private handleKicked(event: { code: string }): void {
+    if (this.session?.code !== event.code) return;
+    clearSession(event.code);
+    this.session = null;
+    this.room.set(undefined);
+    this.youId.set(undefined);
+    this.status.set('idle');
+    this.notifications.warning('Você foi removido da sala pelo host.');
+    void this.router.navigate(['/']);
   }
 
   private async action(event: string, payload?: unknown): Promise<void> {

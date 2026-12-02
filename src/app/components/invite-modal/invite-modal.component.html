@@ -1,0 +1,16 @@
+<po-modal #modal p-title="Convidar para a sala" p-size="medium">
+  <div class="invite">
+    @if (qr()) {
+      <img class="invite-qr" [src]="qr()" alt="QR code do convite da sala" />
+    } @else {
+      <p class="muted">Não foi possível gerar o QR code.</p>
+    }
+
+    <p class="invite-code">{{ code }}</p>
+    <p class="invite-link">{{ link() }}</p>
+
+    <div class="invite-actions">
+      <po-button p-label="Copiar link" p-kind="primary" (p-click)="copyLink()"></po-button>
+    </div>
+  </div>
+</po-modal>
