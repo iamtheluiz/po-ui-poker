@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import express from 'express';
@@ -50,6 +50,7 @@ const ROOM_TTL_MS = 12 * 60 * 60 * 1000;
 
 export function createAppServer() {
   const app = express();
+  app.set('trust proxy', 1);
   const httpServer = createServer(app);
   const io = new Server<
     ClientToServerEvents,
@@ -71,10 +72,27 @@ export function createAppServer() {
   ];
   const dist = distCandidates.find(candidate => existsSync(path.join(candidate, 'index.html')));
   if (dist) {
-    app.use(express.static(dist));
+    const indexHtml = readFileSync(path.join(dist, 'index.html'), 'utf8');
+    app.use(express.static(dist, { index: false }));
     app.use((request, response, next) => {
       if (request.method !== 'GET' || request.path.startsWith('/socket.io')) return next();
-      response.sendFile(path.join(dist, 'index.html'));
+
+      const host = request.get('host') ?? 'localhost';
+      let origin = 'http://localhost';
+      try {
+        origin = new URL(`${request.protocol}://${host}`).origin;
+      } catch {
+        // Host inválido: mantém a origem local em vez de refletir o valor recebido.
+      }
+
+      const pageUrl = `${origin}${encodeURI(request.path)}`;
+      response
+        .type('html')
+        .send(
+          indexHtml
+            .replaceAll('__ORIGIN__', origin)
+            .replaceAll('__URL__', pageUrl),
+        );
     });
   }
 

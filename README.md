@@ -66,6 +66,7 @@ O teste de integração cobre o risco real do app (realtime, voto oculto, revela
 - A lista de emojis do card fica aberta depois de escolher; fecha com clique fora, no × ou com Esc.
 - Aparência no **header**: popover de ajustes com tema claro/escuro e acessibilidade AAA/AA via `PoThemeService` + `poThemeDefault`. Padrão light/AAA, preferência salva no navegador.
 - Home de apresentação inspirada no portal do PO UI, com hero, preview da mesa, formulários e seção "Como jogar".
+- Links compartilhados com metadados Open Graph/Twitter Card e imagem 1200×630 para Discord, WhatsApp e afins.
 - Atalhos `1`–`9` para as primeiras cartas, foco visível e `aria-live` no resultado.
 
 ## Stack
