@@ -38,18 +38,6 @@
 
       <div class="room-layout">
         <div class="room-main">
-          <app-room-timer
-            [timer]="room.timer"
-            [isHost]="isHost()"
-            [disabled]="status() === 'offline'"
-            [hasIssue]="!!currentIssue()"
-            (start)="onTimerStart($event)"
-            (resume)="onTimerResume()"
-            (pause)="onTimerPause()"
-            (reset)="onTimerReset()"
-            (ended)="onTimerEnd()"
-          />
-
           <app-participants
             [room]="room"
             [youId]="youId()"
@@ -77,7 +65,22 @@
           </po-container>
         </div>
 
-        <app-backlog [room]="room" [isHost]="isHost()" />
+        <aside class="room-side">
+          <app-room-timer
+            [timer]="room.timer"
+            [isHost]="isHost()"
+            [disabled]="status() === 'offline'"
+            [hasIssue]="!!currentIssue()"
+            [compact]="true"
+            (start)="onTimerStart($event)"
+            (resume)="onTimerResume()"
+            (pause)="onTimerPause()"
+            (reset)="onTimerReset()"
+            (ended)="onTimerEnd()"
+          />
+
+          <app-backlog [room]="room" [isHost]="isHost()" />
+        </aside>
       </div>
 
       <app-session-recap #recap [room]="room" />

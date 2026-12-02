@@ -32,6 +32,7 @@ export class RoomTimerComponent implements OnChanges, OnDestroy {
   @Input() isHost = false;
   @Input() disabled = false;
   @Input() hasIssue = false;
+  @Input() compact = false;
 
   @Output() readonly start = new EventEmitter<TimerStart>();
   @Output() readonly resume = new EventEmitter<void>();

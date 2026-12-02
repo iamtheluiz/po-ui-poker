@@ -49,3 +49,29 @@
   gap: 0.5rem;
   flex-wrap: wrap;
 }
+
+.timer.compact {
+  --padding: 0.5rem 0 0.75rem;
+}
+
+.timer.compact .timer-display {
+  margin: 0.1rem 0 0.5rem;
+  font-size: 1.7rem;
+}
+
+.timer.compact .timer-controls {
+  align-items: flex-end;
+  gap: 0.45rem;
+}
+
+.timer.compact .timer-controls po-select {
+  flex: 1 1 110px;
+}
+
+.timer.compact .timer-actions {
+  width: 100%;
+}
+
+.timer.compact .timer-actions po-button {
+  flex: 1;
+}

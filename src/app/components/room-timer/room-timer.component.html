@@ -1,4 +1,8 @@
-<po-container class="timer">
+<po-container
+  class="timer"
+  [class.compact]="compact"
+  [p-no-border]="compact"
+>
   <div class="timer-head">
     <div>
       <span class="timer-title">Timer</span>
@@ -22,6 +26,7 @@
         (ngModelChange)="mode = $event"
         p-label="Modo"
         [p-disabled]="disabled || !!timer"
+        [p-size]="compact ? 'small' : 'medium'"
         [p-options]="[
           { label: 'Contagem regressiva', value: 'countdown' },
           { label: 'Cronômetro', value: 'stopwatch' }
@@ -35,6 +40,7 @@
           (ngModelChange)="durationMs = $event"
           p-label="Duração"
           [p-disabled]="disabled || !!timer"
+          [p-size]="compact ? 'small' : 'medium'"
           [p-options]="durationOptions"
         ></po-select>
       }
@@ -44,6 +50,7 @@
           <po-button
             p-label="Pausar"
             p-kind="primary"
+            [p-size]="compact ? 'small' : 'medium'"
             [p-disabled]="disabled"
             (p-click)="pause.emit()"
           ></po-button>
@@ -51,6 +58,7 @@
           <po-button
             p-label="Retomar"
             p-kind="primary"
+            [p-size]="compact ? 'small' : 'medium'"
             [p-disabled]="disabled"
             (p-click)="resume.emit()"
           ></po-button>
@@ -58,12 +66,14 @@
           <po-button
             p-label="Iniciar"
             p-kind="primary"
+            [p-size]="compact ? 'small' : 'medium'"
             [p-disabled]="disabled || !hasIssue"
             (p-click)="startTimer()"
           ></po-button>
         }
         <po-button
           p-label="Resetar"
+          [p-size]="compact ? 'small' : 'medium'"
           [p-disabled]="disabled || !timer"
           (p-click)="reset.emit()"
         ></po-button>
