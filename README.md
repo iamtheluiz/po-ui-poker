@@ -1,8 +1,32 @@
 # PO Poker
 
+[![CI](https://github.com/iamtheluiz/po-ui-poker/actions/workflows/ci.yml/badge.svg)](https://github.com/iamtheluiz/po-ui-poker/actions/workflows/ci.yml)
+
 Planning poker em tempo real com os componentes e o tema do [PO UI](https://po-ui.io). Salas por link, votos ocultos até a revelação, média/mediana/consenso, backlog e emojis para jogar nos colegas.
 
+**Demo:** https://po-ui-poker.onrender.com
+
 Projeto independente, não oficial do PO UI/TOTVS.
+
+> O Render Free hiberna após 15 minutos sem tráfego. A primeira conexão depois disso pode levar alguns segundos para acordar.
+
+## Preview
+
+### Home
+
+![Home do PO Poker](docs/home.png)
+
+### Sala em uso
+
+![Sala com resultado e backlog](docs/room.png)
+
+### Reações
+
+![Efeitos de reação dos emojis](docs/reactions.gif)
+
+### Reveal
+
+![Revelação de votos com confete](docs/reveal.gif)
 
 ## Rodar
 
@@ -41,6 +65,8 @@ O repositório inclui `render.yaml`, um Blueprint com Web Service Docker no plan
 2. Em **New > Blueprint**, selecione o repositório e aplique o `render.yaml`.
 3. O Render builda o `Dockerfile` e expõe a URL pública; o health check é `/health`.
 
+O deploy atual está em **https://po-ui-poker.onrender.com**. O `render.yaml` habilita `autoDeploy`; confirme que a opção continua ativa no painel do Render.
+
 Limitações do plano free: a instância dorme após 15 minutos sem HTTP nem mensagens WebSocket e acorda na próxima conexão. As salas continuam em memória e em uma única instância.
 
 ## Testes
@@ -48,9 +74,10 @@ Limitações do plano free: a instância dorme após 15 minutos sem HTTP nem men
 ```bash
 npm test        # domínio + rodada completa com dois clientes Socket.IO
 npm run typecheck
+npm run e2e     # build + Playwright
 ```
 
-O teste de integração cobre o risco real do app (realtime, voto oculto, revelação e reação) sem depender de navegador. Não há Playwright: dois clientes Socket.IO dão a mesma confiança sobre o protocolo com muito menos peso. A UI foi validada no navegador durante a migração.
+O E2E cobre o fluxo crítico no navegador: criar sala, entrar como segundo participante, manter o voto oculto, revelar, conferir o resultado e reconectar após reload. O CI roda typecheck, testes de servidor, build e Playwright em cada push/PR para `main`.
 
 ## Funcionalidades
 
@@ -77,6 +104,7 @@ O teste de integração cobre o risco real do app (realtime, voto oculto, revela
 - Node 24.15+ + Express 5 + Socket.IO 4.
 - `@po-ui/style` 22.1: tema, tokens e fontes oficiais (MonaSans/Aleo).
 - Salas em memória (`Map` + TTL de 12h), uma instância.
+- Playwright para E2E e GitHub Actions para CI.
 
 ## Estrutura
 
@@ -89,7 +117,10 @@ server/
   room.ts      regras puras da sala (votos, host, backlog)
   app.ts       Express + Socket.IO + validação/rate limit de ações
 shared/        tipos do protocolo, decks, estatísticas, emojis
+e2e/           fluxo crítico com Playwright
+docs/          prints e GIFs da vitrine
 tests/         node:test + socket.io-client
+.github/       workflow de CI
 ```
 
 ## Limites conhecidos
@@ -101,3 +132,7 @@ tests/         node:test + socket.io-client
 - A animação entra pela borda oposta ao destinatário e mira um ponto aleatório da lateral do card; se ele estiver fora da tela, cai no centro da mesa.
 - Reações não têm rate limit (decisão de produto); o servidor valida apenas o emoji e o destinatário.
 - O tema completo do PO UI adiciona peso ao bundle (≈3 MB raw, ≈600 kB de transferência inicial); os budgets do Angular foram ajustados para isso.
+
+## Autor
+
+Feito por [Luiz Gustavo](https://github.com/iamtheluiz).

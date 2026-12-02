@@ -10,6 +10,8 @@
     "build": "ng build && tsc -p tsconfig.server.json",
     "start": "node dist-server/server/index.js",
     "test": "tsx --test tests/core.test.ts tests/socket.test.ts",
+    "e2e": "npm run build && playwright test",
+    "e2e:ci": "playwright test",
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.server.json --noEmit"
   },
   "dependencies": {
@@ -31,6 +33,7 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "@playwright/test": "^1.65.2",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
     "concurrently": "^10.0.7",

@@ -4,3 +4,5 @@ dist-server
 .angular
 *.local
 .env
+playwright-report
+test-results
