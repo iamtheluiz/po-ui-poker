@@ -33,6 +33,16 @@ docker build -t po-ui-poker .
 docker run --rm -p 3000:3000 po-ui-poker
 ```
 
+## Deploy no Render (gratuito)
+
+O repositório inclui `render.yaml`, um Blueprint com Web Service Docker no plano free:
+
+1. Conecte o repositório `iamtheluiz/po-ui-poker` ao Render.
+2. Em **New > Blueprint**, selecione o repositório e aplique o `render.yaml`.
+3. O Render builda o `Dockerfile` e expõe a URL pública; o health check é `/health`.
+
+Limitações do plano free: a instância dorme após 15 minutos sem HTTP nem mensagens WebSocket e acorda na próxima conexão. As salas continuam em memória e em uma única instância.
+
 ## Testes
 
 ```bash
@@ -51,7 +61,8 @@ O teste de integração cobre o risco real do app (realtime, voto oculto, revela
 - Votos ficam ocultos no servidor até o reveal; a estimativa (carta mais votada) é salva na história.
 - Média, mediana, consenso e distribuição dos votos.
 - Reconexão por token no `localStorage` (F5 mantém o assento); host passa para o participante online mais antigo depois de 15s offline.
-- Emojis globais e direcionados a um participante, sem limite de frequência; o emoji entra pela borda da tela, bate na quina do card com impacto seco (o card treme), quica e cai. Confete no consenso; respeita `prefers-reduced-motion`.
+- Emojis globais e direcionados a um participante, sem limite de frequência; o emoji entra pela borda da tela, bate em um ponto aleatório da lateral do card com impacto seco (o card treme), quica e cai. Confete no consenso; respeita `prefers-reduced-motion`.
+- Cada emoji tem um efeito de impacto: fogo, trem, foguete, dinheiro, sono, amor, alvo ou festa.
 - A lista de emojis do card fica aberta depois de escolher; fecha com clique fora, no × ou com Esc.
 - Aparência no **header**: popover de ajustes com tema claro/escuro e acessibilidade AAA/AA via `PoThemeService` + `poThemeDefault`. Padrão light/AAA, preferência salva no navegador.
 - Home de apresentação inspirada no portal do PO UI, com hero, preview da mesa, formulários e seção "Como jogar".
@@ -86,6 +97,6 @@ tests/         node:test + socket.io-client
 - Sem contas, histórico, chat, timer, observadores ou integrações (Jira/Azure). É o MVP.
 - O app escuta em `0.0.0.0`; na rede, qualquer pessoa com o link/código entra. Não exponha fora de uma rede confiável.
 - Abrir o link em outra aba do mesmo navegador reusa o token do assento. Para testar dois participantes, use uma janela anônima ou outro navegador.
-- A animação entra pela borda oposta ao destinatário e mira a quina do card; se ele estiver fora da tela, cai no centro da mesa.
+- A animação entra pela borda oposta ao destinatário e mira um ponto aleatório da lateral do card; se ele estiver fora da tela, cai no centro da mesa.
 - Reações não têm rate limit (decisão de produto); o servidor valida apenas o emoji e o destinatário.
 - O tema completo do PO UI adiciona peso ao bundle (≈3 MB raw, ≈600 kB de transferência inicial); os budgets do Angular foram ajustados para isso.

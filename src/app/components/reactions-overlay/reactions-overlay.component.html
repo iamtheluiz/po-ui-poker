@@ -1,9 +1,23 @@
 @for (reaction of reactions; track reaction.id) {
   <span
-    class="reaction"
+    [class]="'reaction reaction--' + reaction.effect"
     [attr.style]="styleFor(reaction)"
     [title]="reaction.fromName"
   >
-    {{ reaction.emoji }}
+    <span
+      class="reaction-glyph"
+      [class.reaction-glyph--right]="reaction.effect === 'train' && reaction.tx > 0"
+    >
+      {{ reaction.emoji }}
+    </span>
   </span>
+
+  @if (reaction.effect !== 'impact') {
+    <span
+      [class]="'impact impact--' + reaction.effect"
+      [style.left.px]="reaction.x + reaction.tx"
+      [style.top.px]="reaction.y + reaction.ty"
+      aria-hidden="true"
+    ></span>
+  }
 }

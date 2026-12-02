@@ -11,11 +11,53 @@ import { clearSession, saveName, saveSession } from './session';
 import { SocketService } from './socket.service';
 
 export type RoomStatus = 'idle' | 'joining' | 'joined' | 'offline';
+export type ReactionEffect =
+  | 'impact'
+  | 'fire'
+  | 'train'
+  | 'rocket'
+  | 'money'
+  | 'sleep'
+  | 'love'
+  | 'target'
+  | 'party';
+
+const EFFECT_BY_EMOJI: Record<string, ReactionEffect> = {
+  '🔥': 'fire',
+  '🚂': 'train',
+  '🚀': 'rocket',
+  '☕': 'rocket',
+  '💰': 'money',
+  '😴': 'sleep',
+  '🐢': 'sleep',
+  '❤️': 'love',
+  '👀': 'target',
+  '🎯': 'target',
+  '😱': 'target',
+  '🎉': 'party',
+  '😂': 'party',
+  '👏': 'party',
+  '🍿': 'party',
+  '🤯': 'party',
+  '🤡': 'party',
+};
+
+const HIT_EFFECT_CLASSES = [
+  'hit--fire',
+  'hit--train',
+  'hit--rocket',
+  'hit--money',
+  'hit--sleep',
+  'hit--love',
+  'hit--target',
+  'hit--party',
+] as const;
 
 export interface ActiveReaction {
   id: string;
   emoji: string;
   fromName: string;
+  effect: ReactionEffect;
   x: number;
   y: number;
   tx: number;
@@ -33,6 +75,11 @@ interface Session {
 const REACTION_HIT_MS = 690;
 const REACTION_CLEAR_MS = 1300;
 const HIT_SHAKE_MS = 360;
+const EFFECT_HIT_MS = 650;
+
+function effectFor(emoji: string): ReactionEffect {
+  return EFFECT_BY_EMOJI[emoji] ?? 'impact';
+}
 
 function visibleRect(element: Element | null): DOMRect | null {
   if (!element) return null;
@@ -63,6 +110,7 @@ export class RoomStore {
   private session: Session | null = null;
   private readonly reactionTimers = new Map<string, number>();
   private readonly hitTimers = new Map<string, number>();
+  private readonly hitEndTimers = new Map<string, number>();
 
   constructor() {
     this.socket.on('room:state', snapshot => this.apply(snapshot));
@@ -81,6 +129,7 @@ export class RoomStore {
       this.socket.off('disconnect');
       for (const timer of this.reactionTimers.values()) window.clearTimeout(timer);
       for (const timer of this.hitTimers.values()) window.clearTimeout(timer);
+      for (const timer of this.hitEndTimers.values()) window.clearTimeout(timer);
     });
   }
 
@@ -217,6 +266,8 @@ export class RoomStore {
   }
 
   private handleReaction(event: ReactionEvent): void {
+    const effect = effectFor(event.emoji);
+    const steady = effect === 'train' || effect === 'rocket';
     const target = event.targetId
       ? document.querySelector<HTMLElement>(`[data-participant="${event.targetId}"]`)
       : null;
@@ -228,29 +279,21 @@ export class RoomStore {
     let startY: number;
 
     if (targetRect) {
-      const edgeX =
-        targetRect.left + targetRect.width / 2 < window.innerWidth / 2
-          ? window.innerWidth + 24
-          : -24;
-      const edgeY = Math.min(
-        Math.max(targetRect.top + targetRect.height / 2 + 100, 120),
-        window.innerHeight - 100,
+      const fromRight =
+        targetRect.left + targetRect.width / 2 < window.innerWidth / 2;
+      const visibleTop = Math.max(targetRect.top, 0);
+      const visibleBottom = Math.min(targetRect.bottom, window.innerHeight);
+      const padding = Math.min(
+        18,
+        Math.max(6, (visibleBottom - visibleTop) * 0.2),
       );
-      const corners = [
-        { x: targetRect.left, y: targetRect.top },
-        { x: targetRect.right, y: targetRect.top },
-        { x: targetRect.left, y: targetRect.bottom },
-        { x: targetRect.right, y: targetRect.bottom },
-      ];
-      const hit = corners.reduce((closest, corner) => {
-        const distance = (corner.x - edgeX) ** 2 + (corner.y - edgeY) ** 2;
-        const best = (closest.x - edgeX) ** 2 + (closest.y - edgeY) ** 2;
-        return distance < best ? corner : closest;
-      });
-      endX = hit.x;
-      endY = hit.y;
-      startX = edgeX;
-      startY = edgeY + (Math.random() - 0.5) * 60;
+      const minY = visibleTop + padding;
+      const maxY = Math.max(minY, visibleBottom - padding);
+
+      endX = fromRight ? targetRect.right : targetRect.left;
+      endY = minY + Math.random() * (maxY - minY);
+      startX = fromRight ? window.innerWidth + 24 : -24;
+      startY = endY + 70 + (Math.random() - 0.5) * 80;
     } else {
       const table = visibleRect(
         document.querySelector('.room-main') ?? document.querySelector('.table'),
@@ -269,12 +312,16 @@ export class RoomStore {
       id: event.id,
       emoji: event.emoji,
       fromName: event.fromName,
+      effect,
       x: startX,
       y: startY,
       tx: endX - startX,
       ty: endY - startY,
-      spin: 260 + Math.round(Math.random() * 300),
-      drift: Math.round((Math.random() - 0.5) * 34),
+      spin:
+        steady
+          ? Math.round((Math.random() - 0.5) * 12)
+          : 260 + Math.round(Math.random() * 300),
+      drift: effect === 'train' ? 0 : Math.round((Math.random() - 0.5) * 34),
     };
 
     this.reactions.update(list => [...list, reaction]);
@@ -283,13 +330,23 @@ export class RoomStore {
       const key = event.targetId!;
       const previousHit = this.hitTimers.get(key);
       if (previousHit) window.clearTimeout(previousHit);
+      const previousEnd = this.hitEndTimers.get(key);
+      if (previousEnd) window.clearTimeout(previousEnd);
       const hitTimer = window.setTimeout(() => {
         this.hitTimers.delete(key);
         if (!target.isConnected) return;
-        target.classList.remove('hit');
+        target.classList.remove('hit', ...HIT_EFFECT_CLASSES);
         void target.offsetWidth;
         target.classList.add('hit');
-        window.setTimeout(() => target.classList.remove('hit'), HIT_SHAKE_MS);
+        if (effect !== 'impact') target.classList.add(`hit--${effect}`);
+        const endTimer = window.setTimeout(
+          () => {
+            target.classList.remove('hit', ...HIT_EFFECT_CLASSES);
+            this.hitEndTimers.delete(key);
+          },
+          effect === 'impact' ? HIT_SHAKE_MS : EFFECT_HIT_MS,
+        );
+        this.hitEndTimers.set(key, endTimer);
       }, REACTION_HIT_MS);
       this.hitTimers.set(key, hitTimer);
     }

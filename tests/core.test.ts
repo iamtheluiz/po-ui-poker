@@ -191,6 +191,8 @@ test('reaction whitelist includes the new options', () => {
   assert.equal(isEmoji('👀'), true);
   assert.equal(isEmoji('💰'), true);
   assert.equal(isEmoji('🎯'), true);
+  assert.equal(isEmoji('🚂'), true);
+  assert.equal(isEmoji('💩'), false);
   assert.equal(isEmoji('🦄'), false);
 });
 
