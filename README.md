@@ -94,7 +94,6 @@ O E2E cobre o fluxo crítico no navegador: criar sala, entrar como segundo parti
 - Votos ficam ocultos no servidor até o reveal; a estimativa (carta mais votada) é salva na história.
 - Reveal em sequência: os cards viram um após o outro e o resultado/confete só aparece depois da última carta.
 - Média, mediana, consenso e distribuição dos votos.
-- Combos de reações: repetir o mesmo emoji em poucos segundos mostra `x2`, `x3`… no arremesso.
 - Sons sintetizados para os efeitos dos emojis (fogo, trem, foguete, moedas, coração etc.) e para “todos votaram”/fim do timer.
 - Onda de avatares quando todos os participantes online votam.
 - Reconexão por token no `localStorage` (F5 mantém o assento); host passa para o participante online mais antigo depois de 15s offline.

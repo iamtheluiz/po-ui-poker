@@ -60,7 +60,6 @@ export interface ActiveReaction {
   emoji: string;
   fromName: string;
   effect: ReactionEffect;
-  combo: number;
   x: number;
   y: number;
   tx: number;
@@ -116,7 +115,6 @@ export class RoomStore {
   private readonly reactionTimers = new Map<string, number>();
   private readonly hitTimers = new Map<string, number>();
   private readonly hitEndTimers = new Map<string, number>();
-  private readonly reactionCombos = new Map<string, { combo: number; at: number }>();
 
   constructor() {
     this.socket.on('room:state', snapshot => this.apply(snapshot));
@@ -265,16 +263,6 @@ export class RoomStore {
     void this.router.navigate(['/']);
   }
 
-  private nextCombo(fromName: string, emoji: string): number {
-    const now = Date.now();
-    const key = `${fromName}:${emoji}`;
-    const previous = this.reactionCombos.get(key);
-    const combo =
-      previous && now - previous.at < 2200 ? Math.min(9, previous.combo + 1) : 1;
-    this.reactionCombos.set(key, { combo, at: now });
-    return combo;
-  }
-
   private async action(event: string, payload?: unknown): Promise<void> {
     const result = await this.socketService.request<null>(event, payload);
     if (!result.ok) this.notifications.error(result.error);
@@ -370,7 +358,6 @@ export class RoomStore {
       emoji: event.emoji,
       fromName: event.fromName,
       effect,
-      combo: this.nextCombo(event.fromName, event.emoji),
       x: startX,
       y: startY,
       tx: endX - startX,
