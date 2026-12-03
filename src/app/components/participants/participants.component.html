@@ -5,11 +5,14 @@
   </div>
 
   <div class="participants-grid">
-    @for (participant of room.participants; track participant.id) {
+    @for (participant of room.participants; track participant.id; let index = $index) {
       <app-participant-card
         [participant]="participant"
         [you]="participant.id === youId"
         [revealed]="room.revealed"
+        [revealDelay]="index * 120"
+        [wave]="allVoted"
+        [waveDelay]="index * 80"
         [attr.data-participant]="participant.id"
         (react)="react.emit($event)"
       />

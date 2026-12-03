@@ -4,6 +4,7 @@
       [room]="room"
       [isHost]="isHost()"
       [disabled]="status() === 'offline'"
+      [revealReady]="showResults()"
       (close)="presenting.set(false)"
       (reveal)="reveal()"
       (nextRound)="nextRound()"
@@ -44,7 +45,7 @@
             (react)="onReact($event)"
           />
 
-          @if (room.revealed) {
+          @if (room.revealed && showResults()) {
             <app-results [room]="room" />
           }
 

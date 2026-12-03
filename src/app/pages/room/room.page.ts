@@ -79,6 +79,7 @@ export class RoomPage {
 
   protected readonly code = signal('');
   protected readonly presenting = signal(false);
+  protected readonly showResults = signal(false);
   protected readonly room = this.store.room;
   protected readonly youId = this.store.youId;
   protected readonly status = this.store.status;
@@ -150,6 +151,8 @@ export class RoomPage {
   protected gateName = loadName();
   private tried = false;
   private lastAllVotedRound = -1;
+  private lastRevealRound = -1;
+  private revealTimer?: number;
 
   constructor() {
     this.route.paramMap
@@ -160,6 +163,9 @@ export class RoomPage {
           this.code.set(code);
           this.tried = false;
           this.lastAllVotedRound = -1;
+          this.lastRevealRound = -1;
+          this.showResults.set(false);
+          this.clearRevealTimer();
         }
         void this.tryAutoJoin();
       });
@@ -172,6 +178,38 @@ export class RoomPage {
       this.notifications.success('Todos os participantes online já votaram.');
       this.sound.play('votes');
     });
+
+    effect(() => {
+      const room = this.roomForMe();
+      if (!room) {
+        this.showResults.set(false);
+        this.lastRevealRound = -1;
+        this.clearRevealTimer();
+        return;
+      }
+      if (!room.revealed) {
+        this.showResults.set(false);
+        this.lastRevealRound = -1;
+        this.clearRevealTimer();
+        return;
+      }
+      if (this.lastRevealRound === room.round) return;
+
+      this.lastRevealRound = room.round;
+      this.showResults.set(false);
+      this.sound.play('reveal');
+      const delay = Math.min(
+        1800,
+        Math.max(650, (room.participants.length - 1) * 120 + 650),
+      );
+      this.clearRevealTimer();
+      this.revealTimer = window.setTimeout(() => {
+        this.revealTimer = undefined;
+        this.showResults.set(true);
+      }, delay);
+    });
+
+    this.destroyRef.onDestroy(() => this.clearRevealTimer());
   }
 
   @HostListener('window:keydown', ['$event'])
@@ -269,5 +307,11 @@ export class RoomPage {
     this.tried = true;
     const saved = loadSession(this.code());
     if (saved) await this.store.joinRoom(this.code(), saved.name, saved.token);
+  }
+
+  private clearRevealTimer(): void {
+    if (!this.revealTimer) return;
+    window.clearTimeout(this.revealTimer);
+    this.revealTimer = undefined;
   }
 }

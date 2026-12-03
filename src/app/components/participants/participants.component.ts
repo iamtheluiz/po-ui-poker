@@ -24,4 +24,10 @@ export class ParticipantsComponent {
   get onlineLabel(): string {
     return `${this.room.participants.filter(participant => participant.online).length} online`;
   }
+
+  get allVoted(): boolean {
+    if (this.room.revealed) return false;
+    const online = this.room.participants.filter(participant => participant.online);
+    return online.length > 1 && online.every(participant => participant.hasVoted);
+  }
 }

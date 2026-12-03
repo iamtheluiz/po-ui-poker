@@ -10,6 +10,7 @@ import type {
 } from '@shared/protocol';
 import { clearSession, saveName, saveSession } from './session';
 import { SocketService } from './socket.service';
+import { SoundService } from './sound.service';
 
 export type RoomStatus = 'idle' | 'joining' | 'joined' | 'offline';
 export type ReactionEffect =
@@ -59,6 +60,7 @@ export interface ActiveReaction {
   emoji: string;
   fromName: string;
   effect: ReactionEffect;
+  combo: number;
   x: number;
   y: number;
   tx: number;
@@ -100,6 +102,7 @@ function visibleRect(element: Element | null): DOMRect | null {
 export class RoomStore {
   private readonly socketService = inject(SocketService);
   private readonly notifications = inject(PoNotificationService);
+  private readonly sound = inject(SoundService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly socket = this.socketService.socket;
@@ -113,6 +116,7 @@ export class RoomStore {
   private readonly reactionTimers = new Map<string, number>();
   private readonly hitTimers = new Map<string, number>();
   private readonly hitEndTimers = new Map<string, number>();
+  private readonly reactionCombos = new Map<string, { combo: number; at: number }>();
 
   constructor() {
     this.socket.on('room:state', snapshot => this.apply(snapshot));
@@ -261,6 +265,16 @@ export class RoomStore {
     void this.router.navigate(['/']);
   }
 
+  private nextCombo(fromName: string, emoji: string): number {
+    const now = Date.now();
+    const key = `${fromName}:${emoji}`;
+    const previous = this.reactionCombos.get(key);
+    const combo =
+      previous && now - previous.at < 2200 ? Math.min(9, previous.combo + 1) : 1;
+    this.reactionCombos.set(key, { combo, at: now });
+    return combo;
+  }
+
   private async action(event: string, payload?: unknown): Promise<void> {
     const result = await this.socketService.request<null>(event, payload);
     if (!result.ok) this.notifications.error(result.error);
@@ -356,6 +370,7 @@ export class RoomStore {
       emoji: event.emoji,
       fromName: event.fromName,
       effect,
+      combo: this.nextCombo(event.fromName, event.emoji),
       x: startX,
       y: startY,
       tx: endX - startX,
@@ -368,6 +383,7 @@ export class RoomStore {
     };
 
     this.reactions.update(list => [...list, reaction]);
+    this.sound.play(effect);
 
     if (target && targetRect) {
       const key = event.targetId!;

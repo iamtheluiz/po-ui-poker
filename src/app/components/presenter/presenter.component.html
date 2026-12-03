@@ -35,7 +35,7 @@
         />
       </div>
 
-      @if (room.revealed && currentIssue?.result; as result) {
+      @if (room.revealed && revealReady && currentIssue?.result; as result) {
         <div class="presenter-result">
           <div>
             <span>Média</span>
@@ -67,7 +67,7 @@
               <po-tag p-value="host" [p-type]="infoType"></po-tag>
             }
             <po-tag
-              [p-value]="room.revealed ? (participant.vote ?? '—') : participant.hasVoted ? 'votou' : 'aguardando'"
+              [p-value]="room.revealed && revealReady ? (participant.vote ?? '—') : participant.hasVoted ? 'votou' : 'aguardando'"
               [p-type]="participant.hasVoted ? successType : neutralType"
             ></po-tag>
           </div>

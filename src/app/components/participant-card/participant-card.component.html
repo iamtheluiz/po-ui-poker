@@ -1,5 +1,10 @@
 <po-container [p-no-padding]="true">
-  <div class="participant">
+  <div
+    class="participant"
+    [class.revealing]="showVote()"
+    [class.wave]="wave"
+    [style.--wave-delay]="waveDelay + 'ms'"
+  >
     <div class="avatar" aria-hidden="true">{{ initials }}</div>
     <div class="participant-name">
       {{ participant.name }}

@@ -54,6 +54,15 @@ po-container {
   min-height: 150px;
   padding: 1rem 0.75rem 0.75rem;
   text-align: center;
+  transform-style: preserve-3d;
+}
+
+.participant.revealing {
+  animation: participant-reveal 0.65s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.participant.wave {
+  animation: participant-wave 0.55s ease-in-out var(--wave-delay, 0ms);
 }
 
 .avatar {
@@ -337,6 +346,31 @@ po-container {
   }
 }
 
+@keyframes participant-reveal {
+  0% {
+    transform: perspective(700px) rotateY(0deg) scale(0.96);
+  }
+  45% {
+    transform: perspective(700px) rotateY(180deg) scale(1.03);
+  }
+  100% {
+    transform: perspective(700px) rotateY(360deg) scale(1);
+  }
+}
+
+@keyframes participant-wave {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-5px) scale(1.03);
+  }
+  65% {
+    transform: translateY(1px) scale(0.99);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :host(.hit),
   :host(.hit.hit--fire),
@@ -346,7 +380,14 @@ po-container {
   :host(.hit.hit--love),
   :host(.hit.hit--target),
   :host(.hit.hit--party),
-  :host(.hit.hit--train) {
+  :host(.hit.hit--train),
+  .participant.revealing,
+  .participant.wave {
     animation: none;
   }
+}
+
+:host-context(html[data-effects='sober']) .participant.revealing,
+:host-context(html[data-effects='sober']) .participant.wave {
+  animation: none;
 }

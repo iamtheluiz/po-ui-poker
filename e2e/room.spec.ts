@@ -46,8 +46,12 @@ test('cria sala, entra, vota, revela e reconecta', async ({ browser }) => {
 
   await guest.locator('app-deck po-widget[aria-label="Carta 5"] .po-widget').click();
   await expect(host.getByText('1 de 2 votaram')).toBeVisible();
+  await host.locator('app-deck po-widget[aria-label="Carta 5"] .po-widget').click();
+  await expect(host.getByText('2 de 2 votaram')).toBeVisible();
+  await expect(host.locator('app-participant-card .participant.wave')).toHaveCount(2);
   await expect(host.getByRole('button', { name: 'Revelar votos' })).toBeEnabled();
   await host.getByRole('button', { name: 'Revelar votos' }).click();
+  await expect(host.locator('app-results')).toHaveCount(0);
 
   await expect(host.getByText('Resultado da rodada 1')).toBeVisible();
   await expect(guest.getByText('Resultado da rodada 1')).toBeVisible();

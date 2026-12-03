@@ -81,7 +81,7 @@ npm run typecheck
 npm run e2e     # build + Playwright
 ```
 
-O E2E cobre o fluxo crítico no navegador: criar sala, entrar como segundo participante, timer, voto oculto, reveal, recap, QR, modo apresentador, reconexão e transferência de host. O CI roda typecheck, testes de servidor, build e Playwright em cada push/PR para `main`.
+O E2E cobre o fluxo crítico no navegador: criar sala, entrar como segundo participante, timer, onda de votos, voto oculto, reveal em sequência, recap, QR, modo apresentador, reconexão e transferência de host. O CI roda typecheck, testes de servidor, build e Playwright em cada push/PR para `main`.
 
 ## Funcionalidades
 
@@ -92,7 +92,11 @@ O E2E cobre o fluxo crítico no navegador: criar sala, entrar como segundo parti
 - Timer por história com contagem regressiva (1/3/5/10 min) ou cronômetro, iniciar/pausar/retomar/resetar e alerta “Todos votaram”.
 - Cartas de votação em `po-widget` clicáveis, mantendo seleção, atalhos e animações de hover.
 - Votos ficam ocultos no servidor até o reveal; a estimativa (carta mais votada) é salva na história.
+- Reveal em sequência: os cards viram um após o outro e o resultado/confete só aparece depois da última carta.
 - Média, mediana, consenso e distribuição dos votos.
+- Combos de reações: repetir o mesmo emoji em poucos segundos mostra `x2`, `x3`… no arremesso.
+- Sons sintetizados para os efeitos dos emojis (fogo, trem, foguete, moedas, coração etc.) e para “todos votaram”/fim do timer.
+- Onda de avatares quando todos os participantes online votam.
 - Reconexão por token no `localStorage` (F5 mantém o assento); host passa para o participante online mais antigo depois de 15s offline.
 - Emojis globais e direcionados a um participante, sem limite de frequência; o emoji entra pela borda da tela, bate em um ponto aleatório da lateral do card com impacto seco (o card treme), quica e cai. Confete no consenso; respeita `prefers-reduced-motion`.
 - Cada emoji tem um efeito de impacto: fogo, trem, foguete, dinheiro, sono, amor, alvo ou festa.
@@ -101,7 +105,7 @@ O E2E cobre o fluxo crítico no navegador: criar sala, entrar como segundo parti
 - Resumo da sessão com histórias reveladas, estimativa, média, mediana, consenso e votos; copiar Markdown ou CSV.
 - Modo apresentador em tela cheia, com timer, votos, resultado e Revelar/Próxima rodada; sem gerenciamento, backlog ou configurações.
 - Aparência no **header**: popover de ajustes com tema claro/escuro e acessibilidade AAA/AA via `PoThemeService` + `poThemeDefault`. Padrão light/AAA, preferência salva no navegador.
-- Preferências de movimento e som: modo sóbrio (sem confete/efeitos) e som ligado por padrão para “todos votaram” e fim do timer.
+- Preferências de movimento e som: modo sóbrio (sem confete/efeitos) e som ligado por padrão para efeitos, “todos votaram” e fim do timer.
 - Home de apresentação inspirada no portal do PO UI, com hero, preview da mesa, formulários e seção "Como jogar".
 - Links compartilhados com metadados Open Graph/Twitter Card e imagem 1200×630 para Discord, WhatsApp e afins.
 - Atalhos `1`–`9` para as primeiras cartas, foco visível e `aria-live` no resultado.

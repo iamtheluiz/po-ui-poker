@@ -10,6 +10,9 @@
     >
       {{ reaction.emoji }}
     </span>
+    @if (reaction.combo > 1) {
+      <span class="reaction-combo" aria-hidden="true">x{{ reaction.combo }}</span>
+    }
   </span>
 
   @if (reaction.effect !== 'impact') {

@@ -17,6 +17,7 @@ export class PresenterComponent {
   @Input({ required: true }) room!: PublicRoom;
   @Input() isHost = false;
   @Input() disabled = false;
+  @Input() revealReady = true;
 
   @Output() readonly close = new EventEmitter<void>();
   @Output() readonly reveal = new EventEmitter<void>();
